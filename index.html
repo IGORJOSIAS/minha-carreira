@@ -764,7 +764,11 @@ function renderMais(){
   const lb = S.meta.lastBackup ? new Date(S.meta.lastBackup).toLocaleString('pt-BR', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) : 'nunca';
   const total = S.collections.reduce((a, c) => a + recs(c.id).length, 0);
   const sa = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-  return `<div class="section-title">Backup</div><div class="card">
+  return `<div class="section-title">One Page</div><div class="card">
+    <a class="btn primary" href="https://claude.ai/artifact/7neG5o7DVWeuAktHbwHiJd" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box">📋 Abrir gerador de One Page</a>
+    <p class="hint" style="margin:10px 2px 0">Abre no navegador e precisa de internet.</p>
+  </div>
+  <div class="section-title">Backup</div><div class="card">
     <div class="list-item"><span>Último backup</span><span class="muted">${esc(lb)}</span></div>
     <div class="list-item"><span>Itens guardados</span><span class="muted">${total}</span></div>
     <button class="btn primary" data-act="backup" style="margin-top:8px">Fazer backup agora</button>
