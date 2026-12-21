@@ -44,8 +44,8 @@ header.top .sub{font-size:13px;color:var(--text-2);font-weight:400;display:block
 .iconbtn.primary{background:var(--accent);color:var(--accent-ink)}
 main{padding:4px 16px 24px;max-width:720px;margin:0 auto}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-nav.tabs button{flex:1;border:0;background:none;padding:8px 0 6px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--text-2);cursor:pointer}
-nav.tabs button .ic{font-size:22px;line-height:1;filter:grayscale(1);opacity:.7}
+nav.tabs button,nav.tabs a{flex:1 1 0;min-width:0;text-decoration:none;border:0;background:none;padding:8px 0 6px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:clamp(8.5px,2.7vw,11px);line-height:normal;color:var(--text-2);cursor:pointer}
+nav.tabs button .ic,nav.tabs a .ic{font-size:22px;line-height:1;filter:grayscale(1);opacity:.7}
 nav.tabs button.on{color:var(--accent)}
 nav.tabs button.on .ic{filter:none;opacity:1}
 nav.tabs button.qbtn{color:var(--accent);font-weight:600}
@@ -192,6 +192,7 @@ details.tvw summary{font-size:12px;color:var(--text-2);cursor:pointer;margin-top
   <button data-tab="painel"><span class="ic">📊</span>Painel</button>
   <button data-tab="listas"><span class="ic">🗂️</span>Listas</button>
   <button data-act="quick" class="qbtn" aria-label="Registro rápido"><span class="qic">🎤</span>Registrar</button>
+  <a href="https://claude.ai/artifact/7neG5o7DVWeuAktHbwHiJd" target="_blank" rel="noopener"><span class="ic">📋</span>One Page</a>
   <button data-tab="auto"><span class="ic">⚡</span>Automações</button>
   <button data-tab="mais"><span class="ic">⚙️</span>Mais</button>
 </nav>
@@ -764,11 +765,7 @@ function renderMais(){
   const lb = S.meta.lastBackup ? new Date(S.meta.lastBackup).toLocaleString('pt-BR', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) : 'nunca';
   const total = S.collections.reduce((a, c) => a + recs(c.id).length, 0);
   const sa = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-  return `<div class="section-title">One Page</div><div class="card">
-    <a class="btn primary" href="https://claude.ai/artifact/7neG5o7DVWeuAktHbwHiJd" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box">📋 Abrir gerador de One Page</a>
-    <p class="hint" style="margin:10px 2px 0">Abre no navegador e precisa de internet.</p>
-  </div>
-  <div class="section-title">Backup</div><div class="card">
+  return `<div class="section-title">Backup</div><div class="card">
     <div class="list-item"><span>Último backup</span><span class="muted">${esc(lb)}</span></div>
     <div class="list-item"><span>Itens guardados</span><span class="muted">${total}</span></div>
     <button class="btn primary" data-act="backup" style="margin-top:8px">Fazer backup agora</button>
