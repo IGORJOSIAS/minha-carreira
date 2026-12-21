@@ -44,7 +44,7 @@ header.top .sub{font-size:13px;color:var(--text-2);font-weight:400;display:block
 .iconbtn.primary{background:var(--accent);color:var(--accent-ink)}
 main{padding:4px 16px 24px;max-width:720px;margin:0 auto}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-nav.tabs button,nav.tabs a{flex:1 1 0;min-width:0;text-decoration:none;border:0;background:none;padding:8px 0 6px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:clamp(8.5px,2.7vw,11px);line-height:normal;color:var(--text-2);cursor:pointer}
+nav.tabs button,nav.tabs a{flex:1 1 0;min-width:0;text-decoration:none;border:0;background:none;padding:8px 0 6px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:clamp(7.6px,2.42vw,11px);letter-spacing:-.01em;line-height:normal;color:var(--text-2);cursor:pointer}
 nav.tabs button .ic,nav.tabs a .ic{font-size:22px;line-height:1;filter:grayscale(1);opacity:.7}
 nav.tabs button.on{color:var(--accent)}
 nav.tabs button.on .ic{filter:none;opacity:1}
@@ -182,6 +182,13 @@ pre.report{white-space:pre-wrap;background:var(--surface);border-radius:12px;pad
 table.tv{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
 table.tv td,table.tv th{text-align:left;padding:4px 2px;border-top:1px solid var(--line)}
 table.tv td:last-child,table.tv th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.ttopo{display:flex;flex-direction:column;align-items:center;margin-top:4px}.ttopo i{width:2px;height:16px;background:var(--text-3)}.ttopo i.pend{background:none;border-left:2px dashed var(--text-3)}
+.tno{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-weight:600;font-size:14px;text-align:center}.tno.forte{border:2px solid var(--text);cursor:pointer}.tno small{display:block;font-weight:400;color:var(--text-2);font-size:12px}.tno .tfalta{color:var(--warn)}
+.tcard{background:var(--surface);border-radius:12px;box-shadow:var(--shadow);border-left:6px solid var(--c);overflow:hidden}.tcard summary{list-style:none;cursor:pointer;padding:11px 12px;display:flex;flex-direction:column;gap:4px}.tcard summary::-webkit-details-marker,details.setor summary::-webkit-details-marker{display:none}
+.tset{font-weight:700}.tsw{font-size:13px;color:var(--text-2)}.tpills{display:flex;flex-wrap:wrap;gap:4px}.tlist{padding:0 12px 6px}
+.tfilhos{margin-left:12px;padding-top:2px}.tramo{position:relative;padding:12px 0 0 16px}.tramo:before{content:"";position:absolute;left:0;top:0;bottom:0;border-left:2px solid var(--text-3)}.tramo:last-child:before{bottom:auto;height:25px}.tramo:after{content:"";position:absolute;left:0;top:24px;width:12px;border-top:2px solid var(--text-3)}
+.tramo.fibra:after{border-top:3px dashed #0f8a8a}.tramo.wifi:after{border-top-style:dotted}
+.tlig{display:inline-block;border:1px solid var(--line);background:var(--surface-2);border-radius:999px;font-size:12px;font-weight:600;padding:3px 10px;margin:0 0 6px;color:var(--text-2)}.tramo.fibra>.tlig{border:1.5px dashed #0f8a8a;color:#0f8a8a}
 .rstatus{font-size:15px;font-weight:600;margin:10px 2px 0}.rstatus:empty{display:none}.rstatus.good{color:var(--good,#1b7f3b)}.rstatus.bad{color:var(--bad)}
 .l2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .ipbtn{border:0;border-radius:8px;background:var(--accent-soft);color:var(--accent);font-weight:600;font-size:13px;padding:8px 9px;cursor:pointer;white-space:nowrap;max-width:46%;overflow:hidden;text-overflow:ellipsis}
@@ -196,6 +203,7 @@ details.tvw summary{font-size:12px;color:var(--text-2);cursor:pointer;margin-top
 <nav class="tabs" id="tabs">
   <button data-tab="painel"><span class="ic">📊</span>Painel</button>
   <button data-tab="listas"><span class="ic">🗂️</span>Listas</button>
+  <button data-tab="topo"><span class="ic">🌐</span>Topologia</button>
   <button data-act="quick" class="qbtn" aria-label="Registro rápido"><span class="qic">🎤</span>Registrar</button>
   <a href="https://claude.ai/artifact/7neG5o7DVWeuAktHbwHiJd" target="_blank" rel="noopener"><span class="ic">📋</span>One Page</a>
   <button data-tab="auto"><span class="ic">⚡</span>Automações</button>
@@ -213,7 +221,7 @@ details.tvw summary{font-size:12px;color:var(--text-2);cursor:pointer;margin-top
    Dados ficam no próprio aparelho (localStorage).
    ========================================================= */
 const KEY = 'carreira.v1';
-const APP_VERSION = '1.2';
+const APP_VERSION = '1.3';
 const SEED_PLANO = false; // false = app vazio (seus dados entram pelo backup)
 
 /* ---------- utilidades ---------- */
@@ -644,6 +652,7 @@ function render(){
   const m = $('#main');
   if (tab === 'painel') m.innerHTML = renderPainel();
   else if (tab === 'obra') m.innerHTML = renderObra(view);
+  else if (tab === 'topo') m.innerHTML = renderTopo();
   else if (tab === 'listas') m.innerHTML = view ? renderLista(view) : renderListas();
   else if (tab === 'auto') m.innerHTML = renderAuto();
   else m.innerHTML = renderMais();
@@ -769,6 +778,77 @@ function linhaItem(r, c, extra){
   return `<div class="obra-row" data-act="open-rec" data-c="${c.id}" data-r="${r.id}"><div class="what"><b class="l2">${esc(recTitle(r, c))}</b><div class="muted">${esc(info)}</div></div>${r.ip ? `<button class="ipbtn" data-act="copy" data-v="${esc(r.ip)}" aria-label="Copiar IP">${esc(r.ip)}</button>` : ''}</div>`;
 }
 
+/* ---------- topologia ---------- */
+let topoObraId = null;
+const COLL_LIG = {id:'ligacoes', name:'Ligações de rede', icon:'🔗', title:'nome', fields:[
+  {key:'nome', label:'Nome da ligação', type:'text'},
+  {key:'meio', label:'Meio', type:'choice', options:['Cabo','Fibra','Mesmo rack','Wi-Fi']},
+  {key:'de', label:'Setor de origem', type:'text'},
+  {key:'para', label:'Setor de destino', type:'text'},
+  {key:'obra', label:'Obra', type:'link', target:'obras'},
+  {key:'obs', label:'Observação', type:'longtext'}
+]};
+const ehSwitch = e => /switch/i.test(e.tipo || ''), ehRoteador = e => /roteador/i.test(e.tipo || '');
+const noAr = e => !/A instalar|Em estoque|Removido|Com defeito/.test(e.status || '');
+function topoDados(id){
+  const eq = recs('equipamentos').filter(e => e.obra === id), fichas = recs('fichas').filter(f => f.obra === id && f.secao === 'Rede');
+  const setores = new Map(); eq.forEach(e => { const s = e.setor || 'Sem setor'; if (!setores.has(s)) setores.set(s, []); setores.get(s).push(e); });
+  const porNome = new Map(); eq.forEach(e => [e.codigo, e.nome].forEach(n => { if (n && !porNome.has(semAcento(n).trim())) porNome.set(semAcento(n).trim(), e); }));
+  const lig = [], vistos = new Set();
+  const add = (a, b, meio, nome, rec) => { if (!a || !b || a === b || !setores.has(a) || !setores.has(b)) return; const k = [a, b].sort().join('|'); if (vistos.has(k)) return; vistos.add(k); lig.push({a, b, meio, nome: nome || '', rec}); };
+  // 1. ligações cadastradas à mão
+  if (coll('ligacoes')) recs('ligacoes').filter(l => l.obra === id).forEach(l => add(l.de, l.para, l.meio || 'Cabo', l.nome, l.id));
+  // 2. fibras com o mesmo código (ex.: BB-01) em setores diferentes
+  const fib = {}; eq.filter(e => e.tipo === 'Fibra').forEach(e => { const m = /[A-Z]{2,}-\d+/.exec(e.codigo || ''); if (m) (fib[m[0]] = fib[m[0]] || new Set()).add(e.setor); });
+  for (const k in fib) { const s = [...fib[k]]; for (let i = 1; i < s.length; i++) add(s[0], s[i], 'Fibra', k); }
+  // 3. ficha de rede: "Switch 02 ligado por cabo ao Switch 03 e ao Switch 01"
+  let cadeia = [];
+  fichas.forEach(f => String(f.texto || '').split('\n').forEach(l => {
+    const m = /^(.+?) ligad[oa] por (cabo|fibra) (.+?)\.?$/i.exec(l.trim());
+    if (m) { const o = porNome.get(semAcento(m[1]).trim()); if (o) m[3].replace(/\([^)]*\)/g, '').split(/,|\se\s/).forEach(p => { const d = porNome.get(semAcento(p).replace(/^\s*(ao|a|aos|as)\s+/, '').trim()); if (d) add(o.setor, d.setor, m[2].toLowerCase() === 'fibra' ? 'Fibra' : 'Cabo'); }); }
+    else if (/^internet\s*>/i.test(l.trim())) cadeia = l.split('>').map(x => x.replace(/\([^)]*\)|\.$/g, '').trim()).filter(x => x && !porNome.has(semAcento(x)) && !/mikrotik/i.test(x));
+  }));
+  // 4. equipamento ligado direto num switch ou roteador de outro setor
+  const cont = {}, comando = {};
+  eq.forEach(e => { const alvo = porNome.get(semAcento(e.ligado || '').trim()); const s = alvo ? alvo.setor : setores.has(e.ligado) ? e.ligado : null; if (!s || s === e.setor) return; const dest = alvo && (ehSwitch(alvo) || ehRoteador(alvo)) ? cont : comando; const k = s + '|' + e.setor; dest[k] = (dest[k] || 0) + 1; });
+  for (const k in cont) { const [a, b] = k.split('|'); add(a, b, 'Cabo', cont[k] + (cont[k] === 1 ? ' ponto' : ' pontos')); }
+  const rot = eq.filter(ehRoteador).sort((a, b) => (/mikrotik|principal|gateway/i.test(b.nome + b.obs) ? 1 : 0) - (/mikrotik|principal|gateway/i.test(a.nome + a.obs) ? 1 : 0))[0];
+  const raiz = rot ? rot.setor : [...setores.keys()].find(s => setores.get(s).some(ehSwitch)) || null;
+  return {eq, setores, lig, comando, cadeia, rot, raiz};
+}
+const TOPO_CORES = ['#2b8a3e','#1d63c4','#e0701a','#4c3bb0','#0f8a8a','#b3372f','#7a5b00','#5b6472'];
+function renderTopo(){
+  const obras = recs('obras').slice().sort((a, b) => (a.status === 'Entregue') - (b.status === 'Entregue'));
+  if (!obras.some(o => o.id === topoObraId)) topoObraId = (obras.find(o => recs('equipamentos').some(e => e.obra === o.id)) || obras[0] || {}).id || null;
+  const ob = obras.find(o => o.id === topoObraId);
+  header('Topologia', ob ? ob.obra : 'Desenho da rede de cada obra', ob ? '<button class="iconbtn primary" data-act="topo-add" aria-label="Nova ligação">＋</button>' : '');
+  if (!ob) return '<div class="empty">Cadastre uma obra e os equipamentos dela para ver a topologia aqui.</div>';
+  let h = `<div class="chips">${obras.map(o => `<button class="chip ${o.id === ob.id ? 'on' : ''}" data-act="topo-obra" data-r="${o.id}">${esc(o.obra)}</button>`).join('')}</div>`;
+  const T = topoDados(ob.id);
+  if (!T.eq.length) return h + '<div class="empty">Esta obra ainda não tem equipamentos. Cadastre em Listas, Equipamentos, com o setor de cada um.</div>';
+  const cor = {}; [...T.setores.keys()].forEach((s, i) => cor[s] = TOPO_CORES[i % TOPO_CORES.length]);
+  const resumo = l => { const t = {}; l.forEach(e => { const k = e.tipo || 'Outros'; t[k] = (t[k] || 0) + 1; }); return Object.entries(t).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<span class="pill">${esc(k)} <b>${n}</b></span>`).join(''); };
+  const cartao = s => { const l = T.setores.get(s), sw = l.filter(ehSwitch); return `<details class="tcard" style="--c:${cor[s]}"><summary><span class="tset">${esc(s)}</span>${sw.length ? `<span class="tsw">${esc(sw.map(x => x.nome + (x.modelo ? ' · ' + x.modelo : '')).join(' / '))}</span>` : ''}<span class="tpills">${resumo(l)}</span></summary><div class="tlist">${l.map(r => linhaItem(Object.assign({}, r, {setor: ''}), coll('equipamentos'), [r.tipo, r.porta ? 'porta ' + r.porta : '', noAr(r) ? '' : r.status].filter(Boolean).join(' · '))).join('')}</div></details>`; };
+  const feitos = new Set();
+  const ramo = s => { feitos.add(s); const viz = T.lig.filter(l => (l.a === s || l.b === s) && !feitos.has(l.a === s ? l.b : l.a)); viz.forEach(l => feitos.add(l.a === s ? l.b : l.a)); return cartao(s) + (viz.length ? `<div class="tfilhos">${viz.map(l => { const f = l.a === s ? l.b : l.a; return `<div class="tramo ${l.meio === 'Fibra' ? 'fibra' : l.meio === 'Wi-Fi' ? 'wifi' : ''}">${l.rec ? `<button class="tlig" data-act="open-rec" data-c="ligacoes" data-r="${l.rec}">` : '<span class="tlig">'}${esc(l.meio)}${l.nome ? ' · ' + esc(l.nome) : ''}${l.rec ? '</button>' : '</span>'}${ramo(f)}</div>`; }).join('')}</div>` : ''); };
+  if (T.cadeia.length || T.rot) h += `<div class="ttopo">${T.cadeia.map(x => `<div class="tno">${esc(x.charAt(0).toUpperCase() + x.slice(1))}</div><i></i>`).join('')}${T.rot ? `<div class="tno forte" data-act="open-rec" data-c="equipamentos" data-r="${T.rot.id}">${esc(T.rot.nome)}${T.rot.ip ? `<small>${esc(T.rot.ip)}</small>` : ''}${noAr(T.rot) ? '' : `<small class="tfalta">${esc(T.rot.status)}</small>`}</div><i class="${noAr(T.rot) ? '' : 'pend'}"></i>` : ''}</div>`;
+  if (T.raiz) h += ramo(T.raiz);
+  const soltos = [...T.setores.keys()].filter(s => !feitos.has(s));
+  if (soltos.length) h += `<div class="section-title">Sem ligação de rede registrada</div>${soltos.map(s => `<div style="margin-bottom:10px">${cartao(s)}</div>`).join('')}`;
+  const cm = Object.entries(T.comando);
+  if (cm.length) h += `<div class="section-title">Comando e alimentação</div><div class="card">${cm.map(([k, n]) => { const [a, b] = k.split('|'); return `<div class="obra-row" style="cursor:default"><div class="what"><b>${esc(a)} → ${esc(b)}</b><div class="muted">${n} ${n === 1 ? 'equipamento ligado' : 'equipamentos ligados'}</div></div></div>`; }).join('')}</div>`;
+  return h + '<p class="hint" style="margin:14px 2px 0">Toque num setor para ver os equipamentos. Linha cheia é cabo, tracejada é fibra. Para registrar outra ligação entre setores, toque em ＋.</p>';
+}
+function topoNova(){
+  const T = topoDados(topoObraId), ss = [...T.setores.keys()];
+  if (ss.length < 2) { toast('A obra precisa de pelo menos 2 setores'); return; }
+  openSheet('Nova ligação', `<div class="field"><label for="tl_de">De</label><select id="tl_de">${ss.map(s => opt(s, s, T.raiz)).join('')}</select></div><div class="field"><label for="tl_para">Para</label><select id="tl_para">${ss.map(s => opt(s, s, ss.find(x => x !== T.raiz))).join('')}</select></div><div class="field"><label for="tl_meio">Meio</label><select id="tl_meio">${COLL_LIG.fields[1].options.map(o => opt(o, o, 'Cabo')).join('')}</select></div><div class="field"><label for="tl_nome">Nome (opcional)</label><input type="text" id="tl_nome" placeholder="Ex.: BB-01"></div>`, () => {
+    const de = getIn('tl_de'), para = getIn('tl_para'); if (de === para) { toast('Escolha dois setores diferentes'); return false; }
+    if (!coll('ligacoes')) S.collections.push(deepClone(COLL_LIG));
+    recs('ligacoes').push({id: uid(), nome: getIn('tl_nome').trim(), meio: getIn('tl_meio'), de, para, obra: topoObraId}); save(); toast('Ligação salva');
+  });
+}
+
 /* ---------- página da obra ---------- */
 function renderObra(id){
   const c = coll('obras'), o = recs('obras').find(x => x.id === id);
@@ -785,7 +865,7 @@ function renderObra(id){
       const n = recs(oc.id).filter(x => x[lf.key] === id).length; if (!n) continue;
       tiles += `<button class="tile" style="min-height:76px;padding:12px" data-act="open-list" data-c="${oc.id}" data-lf="${lf.key}" data-lv="${id}"><span class="e" style="font-size:20px">${esc(oc.icon)}</span><span><div class="n" style="font-size:14px">${esc(oc.name)}</div><div class="c">${n}</div></span></button>`;
     }
-    h += `<button class="btn primary" data-act="quick" data-link="${id}" style="margin-bottom:12px">🎤 Registrar nesta obra</button><div class="tiles">${tiles}</div>`;
+    h += `<button class="btn primary" data-act="quick" data-link="${id}" style="margin-bottom:12px">🎤 Registrar nesta obra</button>${eq.length ? `<button class="btn" data-act="topo-ver" data-r="${id}" style="margin:0 0 12px">🌐 Ver topologia</button>` : ''}<div class="tiles">${tiles}</div>`;
     const pend = da('pendencias').filter(p => p.situacao !== 'Resolvida').sort((a, b) => ({'Alta':0,'Média':1,'Baixa':2}[a.prioridade] ?? 3) - ({'Alta':0,'Média':1,'Baixa':2}[b.prioridade] ?? 3));
     if (pend.length) h += `<div class="section-title">📌 Pendências em aberto · ${pend.length}</div><div class="card">${pend.slice(0, 5).map(r => linhaItem(r, coll('pendencias'), r.prioridade)).join('')}${pend.length > 5 ? `<button class="btn" style="margin-top:10px" data-act="open-list" data-c="pendencias" data-lf="obra" data-lv="${id}">Ver todas</button>` : ''}</div>`;
     const dia = da('diario').reverse().sort((a, b) => (b.data || '') < (a.data || '') ? -1 : (b.data || '') > (a.data || '') ? 1 : 0).slice(0, 3);
@@ -1279,6 +1359,9 @@ document.addEventListener('click', e => {
     case 'new-rec': recForm(d.c); break;
     case 'open-rec': if (d.c === 'obras' && !d.edit) go('obra', d.r); else recForm(d.c, d.r); break;
     case 'open-obra': go('obra', d.r); break;
+    case 'topo-obra': topoObraId = d.r; render(); window.scrollTo(0, 0); break;
+    case 'topo-add': topoNova(); break;
+    case 'topo-ver': topoObraId = d.r; go('topo'); break;
     case 'copy': e.stopPropagation(); (navigator.clipboard ? navigator.clipboard.writeText(d.v) : Promise.reject()).then(() => toast('Copiado: ' + d.v), () => toast('Não consegui copiar')); break;
     case 'toggle': { e.stopPropagation(); const r = recs(d.c).find(x => x.id === d.r); r[d.f] = !r[d.f]; save(); render(); if (r[d.f]) { toast('Concluído ✓'); fireNewAlerts(); } break; }
     case 'dup-rec': { const r = recs(d.c).find(x => x.id === d.r); recs(d.c).push(Object.assign(deepClone(r), {id: uid()})); save(); closeSheet(); render(); toast('Duplicado'); break; }
