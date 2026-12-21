@@ -182,6 +182,10 @@ pre.report{white-space:pre-wrap;background:var(--surface);border-radius:12px;pad
 table.tv{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
 table.tv td,table.tv th{text-align:left;padding:4px 2px;border-top:1px solid var(--line)}
 table.tv td:last-child,table.tv th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.l2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ipbtn{border:0;border-radius:8px;background:var(--accent-soft);color:var(--accent);font-weight:600;font-size:13px;padding:8px 9px;cursor:pointer;white-space:nowrap;max-width:46%;overflow:hidden;text-overflow:ellipsis}
+details.setor{margin-bottom:10px}details.setor summary{cursor:pointer;display:flex;flex-direction:column;gap:3px;list-style:none;min-height:36px;justify-content:center}details.setor[open] summary{margin-bottom:10px}
+details.ficha{border-top:1px solid var(--line);padding:11px 0}details.ficha:first-child{border-top:0}details.ficha summary{cursor:pointer;font-weight:600}details.ficha p{white-space:pre-line;margin:8px 0 2px;font-size:14px}
 details.tvw summary{font-size:12px;color:var(--text-2);cursor:pointer;margin-top:4px}
 </style>
 </head>
@@ -207,7 +211,7 @@ details.tvw summary{font-size:12px;color:var(--text-2);cursor:pointer;margin-top
    Dados ficam no próprio aparelho (localStorage).
    ========================================================= */
 const KEY = 'carreira.v1';
-const APP_VERSION = '1.0';
+const APP_VERSION = '1.1';
 const SEED_PLANO = false; // false = app vazio (seus dados entram pelo backup)
 
 /* ---------- utilidades ---------- */
@@ -634,9 +638,10 @@ function header(title, sub, actions){
   $('#hdr-actions').innerHTML = actions || '';
 }
 function render(){
-  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === (tab === 'obra' ? 'listas' : tab)));
   const m = $('#main');
   if (tab === 'painel') m.innerHTML = renderPainel();
+  else if (tab === 'obra') m.innerHTML = renderObra(view);
   else if (tab === 'listas') m.innerHTML = view ? renderLista(view) : renderListas();
   else if (tab === 'auto') m.innerHTML = renderAuto();
   else m.innerHTML = renderMais();
@@ -647,7 +652,9 @@ function renderPainel(){
   const d = new Date();
   header('Painel', d.toLocaleDateString('pt-BR', {weekday:'long', day:'numeric', month:'long'}), `<button class="iconbtn" data-act="report" aria-label="E-mail do trimestre">✉️</button><button class="iconbtn" data-act="edit-painel">${editPainel ? 'Pronto' : 'Editar'}</button>`);
   const alerts = runRules();
-  let h = '<div class="grid">';
+  let h = `<input class="search" type="search" placeholder="Buscar IP, MAC, câmera, material" value="${esc(filter.q)}" data-in="search">`;
+  if (filter.q.trim().length >= 2) return h + renderBusca(filter.q);
+  h += '<div class="grid">';
   if (alerts.length) h += `<div class="card span2"><h3>⚡ Avisos <span class="muted">${alerts.length}</span></h3>${alerts.slice(0, 8).map(a => `<div class="alert ${a.level}" ${a.action ? `data-act="${a.action}"` : a.rec ? `data-act="open-rec" data-c="${a.coll}" data-r="${a.rec}"` : a.coll ? `data-act="open-list" data-c="${a.coll}"` : ''}><span class="ai">${{warn:'⚠️', bad:'⏰', good:'✅', info:'🔔'}[a.level] || '🔔'}</span><span class="at">${esc(a.text)}</span><button class="x" data-act="dismiss" data-k="${esc(a.key)}" aria-label="Dispensar">×</button></div>`).join('')}${alerts.length > 8 ? `<div class="muted">e mais ${alerts.length - 8}</div>` : ''}</div>`;
   S.widgets.forEach((w, i) => { h += renderWidget(w, i); });
   if (editPainel) h += `<button class="tile add span2" data-act="add-widget" style="min-height:64px">＋ Adicionar bloco ao painel</button>`;
@@ -668,9 +675,9 @@ function renderWidget(w, i){
     return `<div class="card span2"><h3>${esc(w.title)}</h3>${rs.length ? rs.map(r => { const v = Math.max(0, Math.min(100, Number(val(r, f, c)) || 0)); return `<div class="bar-row" data-act="open-rec" data-c="${c.id}" data-r="${r.id}"><div class="top"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:8px">${esc(recTitle(r, c))}</span><span class="muted">${fmtN(v)}%</span></div><div class="track"><div class="fill" style="width:${v}%"></div></div></div>`; }).join('') : '<div class="empty">Sem dados ainda.</div>'}${editBar(i)}</div>`;
   }
   if (w.type === 'obras') {
-    const ativas = recs(w.coll).filter(o => o.status === 'Em andamento');
+    const ativas = recs(w.coll).filter(o => o.status === 'Em andamento'); const entregues = recs(w.coll).filter(o => o.status === 'Entregue');
     const diario = recs('diario'); const pends = recs('pendencias');
-    return `<div class="card span2"><h3>${esc(w.title)} <span class="muted">${ativas.length}</span></h3>${ativas.length ? ativas.map(o => { const ds = diario.filter(x => x.obra === o.id); const pend = ds.filter(x => (x.tipo === 'Material' || x.tipo === 'Problema') && !x.resolvido).length + pends.filter(x => x.obra === o.id && x.situacao !== 'Resolvida').length; const last = ds.map(x => x.data || '').sort().pop(); return `<div class="obra-row" data-act="open-rec" data-c="${c.id}" data-r="${o.id}"><div class="what"><b>${esc(recTitle(o, c))}</b><div class="muted">${esc(o.cliente || '')}${o.cliente && last ? ' · ' : ''}${last ? 'último registro ' + esc(fmtD(last)) : ''}</div></div><span class="badge ${pend ? 'warn' : 'ok'}">${pend ? pend + ' em aberto' : 'em dia'}</span></div>`; }).join('') : '<div class="empty">Nenhuma obra em andamento. Toque em 🎤 Registrar e diga, por exemplo, "nova obra Condomínio Parque".</div>'}${editBar(i)}</div>`;
+    return `<div class="card span2"><h3>${esc(w.title)} <span class="muted">${ativas.length}</span></h3>${ativas.length ? ativas.map(o => { const ds = diario.filter(x => x.obra === o.id); const pend = ds.filter(x => (x.tipo === 'Material' || x.tipo === 'Problema') && !x.resolvido).length + pends.filter(x => x.obra === o.id && x.situacao !== 'Resolvida').length; const last = ds.map(x => x.data || '').sort().pop(); return `<div class="obra-row" data-act="open-obra" data-r="${o.id}"><div class="what"><b>${esc(recTitle(o, c))}</b><div class="muted">${esc(o.cliente || '')}${o.cliente && last ? ' · ' : ''}${last ? 'último registro ' + esc(fmtD(last)) : ''}</div></div><span class="badge ${pend ? 'warn' : 'ok'}">${pend ? pend + ' em aberto' : 'em dia'}</span></div>`; }).join('') : '<div class="empty">Nenhuma obra em andamento. Toque em 🎤 Registrar e diga, por exemplo, "nova obra Condomínio Parque".</div>'}${entregues.length ? `<div class="muted" style="margin:12px 0 2px">Entregues</div>` + entregues.map(o => `<div class="obra-row" data-act="open-obra" data-r="${o.id}"><div class="what"><b>${esc(recTitle(o, c))}</b><div class="muted">${esc(o.cliente || '')}</div></div><span class="badge ok">entregue</span></div>`).join('') : ''}${editBar(i)}</div>`;
   }
   if (w.type === 'agenda') {
     const rs = recs(w.coll).filter(r => r[w.dateField] && daysUntil(r[w.dateField]) >= 0 && !(w.doneField && r[w.doneField])).sort((a, b) => a[w.dateField] < b[w.dateField] ? -1 : 1).slice(0, w.n || 4);
@@ -739,6 +746,57 @@ function renderLista(cId){
     const pills = shown.map(f => { const s = show(r, f, c); return s ? `<span class="pill">${f.type === 'number' || f.type === 'formula' ? esc(f.label) + ' <b>' + esc(s) + '</b>' : esc(s)}</span>` : ''; }).join('');
     h += `<div class="rec ${(boolF && r[boolF.key]) || (!boolF && chipF && isDone(r[chipF.key])) ? 'done' : ''}" data-act="open-rec" data-c="${c.id}" data-r="${r.id}">${boolF ? `<button class="chk ${r[boolF.key] ? 'on' : ''}" data-act="toggle" data-c="${c.id}" data-r="${r.id}" data-f="${boolF.key}" aria-label="${esc(boolF.label)}">${r[boolF.key] ? '✓' : ''}</button>` : ''}<div class="body"><div class="t">${esc(recTitle(r, c))}</div>${pills ? `<div class="meta">${pills}</div>` : ''}</div></div>`;
   }
+  return h;
+}
+
+/* ---------- busca geral ---------- */
+const semAcento = s => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const nomeObra = id => { const o = recs('obras').find(x => x.id === id); return o ? o.obra : ''; };
+function renderBusca(q){
+  const termos = semAcento(q).split(/\s+/).filter(Boolean); let h = '', total = 0;
+  for (const c of S.collections) {
+    const lf = c.fields.find(f => f.type === 'link' && f.target === 'obras');
+    const achados = recs(c.id).filter(r => { const txt = semAcento(c.fields.map(f => show(r, f, c)).join(' ') + ' ' + (lf ? nomeObra(r[lf.key]) : '')); return termos.every(t => txt.includes(t)); });
+    if (!achados.length) continue; total += achados.length;
+    h += `<div class="section-title">${esc(c.icon)} ${esc(c.name)} · ${achados.length}</div><div class="card">` + achados.slice(0, 15).map(r => linhaItem(r, c, lf ? nomeObra(r[lf.key]) : '')).join('') + (achados.length > 15 ? `<p class="hint" style="margin:8px 0 0">Mostrando 15 de ${achados.length}. Escreva mais para filtrar.</p>` : '') + '</div>';
+  }
+  return total ? h : '<div class="empty">Nada encontrado.</div>';
+}
+function linhaItem(r, c, extra){
+  const info = [r.codigo, extra, r.setor, r.data ? fmtD(r.data) : '', r.situacao || r.resultado || r.resumo].filter(Boolean).join(' · ');
+  return `<div class="obra-row" data-act="open-rec" data-c="${c.id}" data-r="${r.id}"><div class="what"><b class="l2">${esc(recTitle(r, c))}</b><div class="muted">${esc(info)}</div></div>${r.ip ? `<button class="ipbtn" data-act="copy" data-v="${esc(r.ip)}" aria-label="Copiar IP">${esc(r.ip)}</button>` : ''}</div>`;
+}
+
+/* ---------- página da obra ---------- */
+function renderObra(id){
+  const c = coll('obras'), o = recs('obras').find(x => x.id === id);
+  if (!o) { tab = 'listas'; view = 'obras'; return renderLista('obras'); }
+  header(o.obra || 'Obra', [o.status, o.cliente].filter(Boolean).join(' · '), `<button class="iconbtn" data-act="back" aria-label="Voltar">‹</button><button class="iconbtn" data-act="open-rec" data-edit="1" data-c="obras" data-r="${o.id}">Editar</button>`);
+  const da = cid => coll(cid) ? recs(cid).filter(r => r.obra === id) : [];
+  const eq = da('equipamentos');
+  let h = `<input class="search" type="search" placeholder="Buscar equipamento, IP, MAC, série" value="${esc(filter.q)}" data-in="search">`;
+  const termos = semAcento(filter.q).split(/\s+/).filter(Boolean);
+  const ec = coll('equipamentos');
+  if (!termos.length) {
+    let tiles = '';
+    for (const oc of S.collections) for (const lf of oc.fields.filter(f => f.type === 'link' && f.target === 'obras')) {
+      const n = recs(oc.id).filter(x => x[lf.key] === id).length; if (!n) continue;
+      tiles += `<button class="tile" style="min-height:76px;padding:12px" data-act="open-list" data-c="${oc.id}" data-lf="${lf.key}" data-lv="${id}"><span class="e" style="font-size:20px">${esc(oc.icon)}</span><span><div class="n" style="font-size:14px">${esc(oc.name)}</div><div class="c">${n}</div></span></button>`;
+    }
+    h += `<button class="btn primary" data-act="quick" data-link="${id}" style="margin-bottom:12px">🎤 Registrar nesta obra</button><div class="tiles">${tiles}</div>`;
+    const pend = da('pendencias').filter(p => p.situacao !== 'Resolvida').sort((a, b) => ({'Alta':0,'Média':1,'Baixa':2}[a.prioridade] ?? 3) - ({'Alta':0,'Média':1,'Baixa':2}[b.prioridade] ?? 3));
+    if (pend.length) h += `<div class="section-title">📌 Pendências em aberto · ${pend.length}</div><div class="card">${pend.slice(0, 5).map(r => linhaItem(r, coll('pendencias'), r.prioridade)).join('')}${pend.length > 5 ? `<button class="btn" style="margin-top:10px" data-act="open-list" data-c="pendencias" data-lf="obra" data-lv="${id}">Ver todas</button>` : ''}</div>`;
+    const dia = da('diario').reverse().sort((a, b) => (b.data || '') < (a.data || '') ? -1 : (b.data || '') > (a.data || '') ? 1 : 0).slice(0, 3);
+    if (dia.length) h += `<div class="section-title">📝 Últimos registros</div><div class="card">${dia.map(r => linhaItem(r, coll('diario'), r.local)).join('')}</div>`;
+    const fi = da('fichas');
+    if (fi.length) h += `<div class="section-title">🗒️ Fichas</div><div class="card">${fi.map(f => `<details class="ficha"><summary>${esc(f.titulo)}</summary><p>${esc(f.texto)}</p></details>`).join('')}</div>`;
+  }
+  const lista = termos.length ? eq.filter(r => { const txt = semAcento(ec.fields.map(f => show(r, f, ec)).join(' ')); return termos.every(t => txt.includes(t)); }) : eq;
+  if (lista.length) {
+    const grupos = {}; lista.forEach(r => { const k = r.setor || 'Sem setor'; (grupos[k] = grupos[k] || []).push(r); });
+    h += `<div class="section-title">🔌 Equipamentos por setor · ${lista.length}</div>`;
+    for (const k in grupos) { const tipos = {}; grupos[k].forEach(r => { const t = r.tipo || 'Outros'; tipos[t] = (tipos[t] || 0) + 1; }); h += `<details class="card setor" ${termos.length ? 'open' : ''}><summary><b>${esc(k)}</b><span class="muted">${esc(Object.entries(tipos).map(([t, n]) => t + ' ' + n).join(' · '))}</span></summary>${grupos[k].map(r => linhaItem(r, ec, [r.tipo, r.porta ? 'porta ' + r.porta : ''].filter(Boolean).join(' · ')).replace(' · ' + esc(k), '')).join('')}</details>`; }
+  } else if (termos.length) h += '<div class="empty">Nada encontrado.</div>';
   return h;
 }
 
@@ -1196,12 +1254,14 @@ document.addEventListener('click', e => {
   switch(a){
     case 'open-list': { const wasOpen = $('#sheet').classList.contains('on'); if (wasOpen) closeSheet(); go('listas', d.c); if (d.chip) filter.chip = d.chip; if (d.lf) filter.link = {f: d.lf, v: d.lv}; render(); break; }
     case 'clear-link': filter.link = null; render(); break;
-    case 'back': go('listas'); break;
+    case 'back': if (tab === 'listas' && filter.link) { const lf = fld(coll(view), filter.link.f); if (lf && lf.target === 'obras') { go('obra', filter.link.v); break; } } go('listas', tab === 'obra' ? 'obras' : null); break;
     case 'new-rec': recForm(d.c); break;
-    case 'open-rec': recForm(d.c, d.r); break;
+    case 'open-rec': if (d.c === 'obras' && !d.edit) go('obra', d.r); else recForm(d.c, d.r); break;
+    case 'open-obra': go('obra', d.r); break;
+    case 'copy': e.stopPropagation(); (navigator.clipboard ? navigator.clipboard.writeText(d.v) : Promise.reject()).then(() => toast('Copiado: ' + d.v), () => toast('Não consegui copiar')); break;
     case 'toggle': { e.stopPropagation(); const r = recs(d.c).find(x => x.id === d.r); r[d.f] = !r[d.f]; save(); render(); if (r[d.f]) { toast('Concluído ✓'); fireNewAlerts(); } break; }
     case 'dup-rec': { const r = recs(d.c).find(x => x.id === d.r); recs(d.c).push(Object.assign(deepClone(r), {id: uid()})); save(); closeSheet(); render(); toast('Duplicado'); break; }
-    case 'del-rec': if (confirm('Apagar este item?')) { S.records[d.c] = recs(d.c).filter(x => x.id !== d.r); save(); closeSheet(); render(); toast('Apagado'); } break;
+    case 'del-rec': if (confirm('Apagar este item?')) { S.records[d.c] = recs(d.c).filter(x => x.id !== d.r); save(); closeSheet(); if (tab === 'obra' && d.c === 'obras') go('listas', 'obras'); else render(); toast('Apagado'); } break;
     case 'chip': filter.chip = d.v || null; render(); break;
     case 'new-coll': collForm(); break;
     case 'edit-coll': collForm(d.c); break;
