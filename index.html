@@ -244,8 +244,10 @@ details.tvw summary{font-size:12px;color:var(--text-2);cursor:pointer;margin-top
    Carreira: app pessoal offline (HTML único)
    Dados ficam no próprio aparelho (localStorage).
    ========================================================= */
-const KEY = 'carreira.v1';
-const APP_VERSION = '1.18';
+const EQUIPE = false; // true na versão da equipe (pasta equipe, feita por gera_equipe.py)
+const KEY = EQUIPE ? 'obras.equipe.v1' : 'carreira.v1';
+const PESSOAIS = ['estudos', 'metas', 'cursos', 'ideias'];
+const APP_VERSION = '1.19';
 const SEED_PLANO = false; // false = app vazio (seus dados entram pelo backup)
 
 /* ---------- utilidades ---------- */
@@ -473,7 +475,13 @@ function seed(){
 /* ---------- armazenamento ---------- */
 let S;
 function load(){ try { const s = localStorage.getItem(KEY); return s ? JSON.parse(s) : null; } catch(e){ return null; } }
-function save(){ S.meta.updated = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){ toast('Não consegui salvar no aparelho'); } }
+function soObra(){ // versão da equipe: nenhuma lista, bloco ou aviso pessoal
+  if (!EQUIPE || !S) return;
+  S.collections = S.collections.filter(c => !PESSOAIS.includes(c.id)); PESSOAIS.forEach(k => delete S.records[k]);
+  S.widgets = S.widgets.filter(w => !PESSOAIS.includes(w.coll));
+  S.rules = S.rules.filter(r => !PESSOAIS.includes(r.coll) && !(r.mark && PESSOAIS.includes(r.mark.coll)) && r.name !== 'Revisão do mês');
+}
+function save(){ soObra(); S.meta.updated = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){ toast('Não consegui salvar no aparelho'); } }
 S = load() || seed();
 S.meta = Object.assign({dismissed:{}, fired:{}}, S.meta);
 const ATHENEE = /*ATHENEE*/null/*FIM*/;
@@ -689,7 +697,7 @@ function render(){
 /* ---------- Painel ---------- */
 function renderPainel(){
   const d = new Date();
-  header('Painel', d.toLocaleDateString('pt-BR', {weekday:'long', day:'numeric', month:'long'}), `<button class="iconbtn" data-act="report" aria-label="E-mail do trimestre">✉️</button><button class="iconbtn" data-act="edit-painel">${editPainel ? 'Pronto' : 'Editar'}</button>`);
+  header('Painel', d.toLocaleDateString('pt-BR', {weekday:'long', day:'numeric', month:'long'}), `${EQUIPE ? '' : '<button class="iconbtn" data-act="report" aria-label="E-mail do trimestre">✉️</button>'}<button class="iconbtn" data-act="edit-painel">${editPainel ? 'Pronto' : 'Editar'}</button>`);
   const alerts = runRules();
   let h = `<input class="search" type="search" placeholder="Buscar IP, MAC, câmera, material" value="${esc(filter.q)}" data-in="search">`;
   if (filter.q.trim().length >= 2) return h + renderBusca(filter.q);
@@ -1174,7 +1182,7 @@ function renderMais(){
   </div>
   <div class="section-title">Ferramentas</div><div class="card">
     <button class="btn" data-act="ir-auto">⚡ Automações e avisos</button>
-    <button class="btn" data-act="report">✉️ E-mail do trimestre ao coordenador</button>
+    ${EQUIPE ? '' : '<button class="btn" data-act="report">✉️ E-mail do trimestre ao coordenador</button>'}
     <button class="btn" data-act="ics">📅 Mandar as datas para o Calendário do iPhone</button>
     <button class="btn" data-act="csv">📄 Exportar uma lista em CSV (Excel)</button>
   </div>
@@ -1184,7 +1192,7 @@ function renderMais(){
   <div class="section-title">Zona de cuidado</div><div class="card">
     <button class="btn danger" data-act="reset">Apagar tudo e voltar ao plano inicial</button>
   </div>
-  <p class="hint" style="text-align:center;margin-top:18px">Carreira ${APP_VERSION} · ${S.meta.sync ? 'ligado à sua planilha' : 'seus dados ficam só neste aparelho'}</p>`;
+  <p class="hint" style="text-align:center;margin-top:18px">${EQUIPE ? 'Obras GPA' : 'Carreira'} ${APP_VERSION} · ${S.meta.sync ? 'ligado à sua planilha' : 'seus dados ficam só neste aparelho'}</p>`;
 }
 
 /* ---------- folha (formulários) ---------- */
@@ -1427,6 +1435,7 @@ function parseQuick(text){
   else if (Object.keys(P.nums).length || P.entregue) P.dest = 'obranum';
   else if (/pendencia|falt(a|ou|ando)|ficou pra|ficou para|tenho que|precisa|preciso/.test(n)) P.dest = 'pendencia';
   else P.dest = 'diario';
+  if (EQUIPE && PESSOAIS.includes(P.dest)) P.dest = 'diario';
   P.prioridade = /urgente|prioridade alta|\balta\b|critico/.test(n) ? 'Alta' : /baixa prioridade|prioridade baixa|\bbaixa\b/.test(n) ? 'Baixa' : 'Média';
   P.tipo = /pendencia|falt(a|ou|ando)|ficou pra|ficou para|voltar/.test(n) ? 'Pendência' : /\bmaterial|cabo|comprar|pedir|conector|caixa|rack\b/.test(n) ? 'Material' : /problema|defeito|erro|queimad|nao funciona|travou|sem sinal/.test(n) ? 'Problema' : /\bretorno|chamado\b/.test(n) ? 'Retorno' : 'Avanço';
   return P;
@@ -1472,7 +1481,7 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let recog = null;
 function quickCapture(linkId){
   let P = parseQuick(''), forced = null, obraSel = linkId || null, novoNome = '';
-  const DEST = {diario:'📝 Diário da obra', pendencia:'📌 Pendência', obranum:'🏗️ Números da obra', novaobra:'➕ Nova obra', estudos:'📚 Estudo', ideias:'💡 Ideia ou conquista'};
+  const DEST = {diario:'📝 Diário da obra', pendencia:'📌 Pendência', obranum:'🏗️ Números da obra', novaobra:'➕ Nova obra', estudos:'📚 Estudo', ideias:'💡 Ideia ou conquista'}; if (EQUIPE) PESSOAIS.forEach(k => delete DEST[k]);
   const obraOpts = sel => { const c = coll('obras'); return opt('', 'Sem obra', sel) + recs('obras').filter(o => o.status !== 'Entregue' || o.id === sel).map(o => opt(o.id, recTitle(o, c), sel)).join(''); };
   const preview = () => {
     const d = forced || P.dest;
@@ -1500,7 +1509,7 @@ function quickCapture(linkId){
     ${SR ? `<button class="mic" id="q_mic" data-act="q-mic">🎤 Toque e fale</button>` : `<p class="hint" style="margin:8px 4px">Para ditar, toque no 🎤 do teclado do iPhone.</p>`}
     <button class="btn" data-act="q-fix" style="margin:0 0 8px">✨ Corrigir o texto</button>
     <div id="q_fix" role="status"></div>
-    <div class="chips">${['Pendência: ', 'Material: ', 'Problema: ', '12 câmeras, 6 horas na obra ', 'Entreguei a obra ', 'Estudei 45 min de CCNA', 'Conquista: ', 'Nova obra '].map(t => `<button class="chip" data-act="q-ins" data-v="${esc(t)}">${esc(t.trim().replace(/:$/, ''))}</button>`).join('')}</div>
+    <div class="chips">${['Pendência: ', 'Material: ', 'Problema: ', '12 câmeras, 6 horas na obra ', 'Entreguei a obra ', ...(EQUIPE ? [] : ['Estudei 45 min de CCNA', 'Conquista: ']), 'Nova obra '].map(t => `<button class="chip" data-act="q-ins" data-v="${esc(t)}">${esc(t.trim().replace(/:$/, ''))}</button>`).join('')}</div>
     <div class="prev" id="q_prev"></div>
     <details class="card" style="margin-top:12px"><summary>📖 Ensinar uma palavra ao ditado</summary>
       <input class="search" id="q_de" placeholder="O ditado escreve assim" autocapitalize="off" autocorrect="off" style="margin:10px 0 8px"><input class="search" id="q_para" placeholder="O certo é assim" autocorrect="off" style="margin:0 0 8px">
@@ -1687,13 +1696,13 @@ function ligarPlanilha(){
   openSheet('Ligar à planilha', `<p class="hint" style="margin:0 4px 12px">Cole aqui o link do app da Web criado no Google e o código de ligação, que está no começo do arquivo de código.</p>
     <div class="field"><label for="sy_url">Link do app da Web</label><input id="sy_url" type="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(y.url || '')}"></div>
     <div class="field"><label for="sy_k">Código de ligação</label><input id="sy_k" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(y.k || '')}"></div>
-    <div class="field inline"><label for="sy_main">Aparelho principal: guarda a cópia no Drive</label><input type="checkbox" id="sy_main" ${y.url && !y.soLer ? 'checked' : ''}></div>
-    <p class="hint" style="margin:0 4px 12px">Marque só no seu celular. Nos outros, deixe desmarcado: eles só recebem os dados da planilha.</p>
+    ${EQUIPE ? '' : `<div class="field inline"><label for="sy_main">Aparelho principal: guarda a cópia no Drive</label><input type="checkbox" id="sy_main" ${y.url && !y.soLer ? 'checked' : ''}></div>
+    <p class="hint" style="margin:0 4px 12px">Marque só no seu celular. Nos outros, deixe desmarcado: eles só recebem os dados da planilha.</p>`}
     ${y.url ? '<button class="btn danger" data-act="sync-off">Desligar da planilha</button>' : ''}`, () => {
     const m = /https:\/\/script\.google\.com\/[^\s?#]*\/exec/.exec(getIn('sy_url').trim()), k = getIn('sy_k').trim().replace(/^['"]|['"];?$/g, '');
     if (!m) { toast('O link precisa ser do script.google.com e terminar em /exec'); return false; }
     if (k.length < 12) { toast('Cole o código de ligação completo'); return false; }
-    S.meta.sync = {url: m[0], k, soLer: !getIn('sy_main')}; save(); setTimeout(() => sincronizar(true), 350);
+    S.meta.sync = {url: m[0], k, soLer: EQUIPE || !getIn('sy_main')}; save(); setTimeout(() => sincronizar(true), 350);
   }, 'Ligar');
 }
 function cartaoSync(){
@@ -1813,7 +1822,7 @@ document.addEventListener('input', e => { if (e.target.dataset.in === 'search') 
 (() => { const lim = dayNum(todayStr()) - 120; for (const k in S.meta.dismissed) if (dayNum(S.meta.dismissed[k]) < lim) delete S.meta.dismissed[k]; })();
 
 /* ---------- offline (service worker, só quando hospedado) ---------- */
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register(EQUIPE ? '../sw.js' : 'sw.js').catch(() => {});
 
 migrate();
 save();
