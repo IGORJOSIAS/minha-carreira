@@ -246,8 +246,21 @@ details.tvw summary{font-size:12px;color:var(--text-2);cursor:pointer;margin-top
    ========================================================= */
 const EQUIPE = true; // true na versão da equipe (pasta equipe, feita por gera_equipe.py)
 const KEY = EQUIPE ? 'obras.equipe.v1' : 'carreira.v1';
-const PESSOAIS = ['estudos', 'metas', 'cursos', 'ideias'];
-const APP_VERSION = '1.19';
+const PESSOAIS = ['estudos', 'metas', 'cursos', 'ideias', 'administrativas'];
+const COLL_ADM = {id:'administrativas', name:'Pendências administrativas', icon:'📨', title:'pendencia', fields:[
+  {key:'pendencia', label:'Pendência', type:'text'},
+  {key:'situacao', label:'Situação', type:'choice', options:['Aberta','Enviada','Em andamento','Resolvida']},
+  {key:'codigo', label:'Código', type:'text'},
+  {key:'quem', label:'Quem resolve', type:'text'},
+  {key:'prazo', label:'Precisamos até', type:'date'},
+  {key:'prioridade', label:'Prioridade', type:'choice', options:['Alta','Média','Baixa']},
+  {key:'precisa', label:'O que precisamos', type:'longtext'},
+  {key:'parado', label:'O que fica parado', type:'longtext'},
+  {key:'retorno', label:'Retorno', type:'longtext'},
+  {key:'ref', label:'Referência', type:'text'},
+  {key:'obra', label:'Obra', type:'link', target:'obras'}
+]};
+const APP_VERSION = '1.20';
 const SEED_PLANO = false; // false = app vazio (seus dados entram pelo backup)
 
 /* ---------- utilidades ---------- */
@@ -515,6 +528,11 @@ function migrate(){
   }
   if (ATHENEE) { mergePkg(ATHENEE); S.meta.athenee = 1; }
   const cu = coll('cursos'); if (cu) for (const f of [{key:'data', label:'Data do certificado', type:'date'}, {key:'carga', label:'Carga horária (h)', type:'number'}, {key:'registro', label:'Código do certificado', type:'text'}, {key:'link', label:'Certificado (link do Drive)', type:'text'}, {key:'notas', label:'Notas', type:'longtext'}]) if (!fld(cu, f.key)) cu.fields.push(f);
+  if (!EQUIPE && !S.meta.adm) {
+    S.meta.adm = 1;
+    if (!coll('administrativas')) { S.collections.splice(S.collections.findIndex(c => c.id === 'pendencias') + 1, 0, deepClone(COLL_ADM)); recs('administrativas'); }
+    S.rules.push({id:uid(), active:true, type:'data', name:'Prazo de pendência administrativa', coll:'administrativas', dateField:'prazo', days:2, cond:{field:'situacao', op:'!=', value:'Resolvida'}, msg:'{codigo} · {quem} {quando}: {pendencia}'});
+  }
   const cs = fld(coll('cronograma'), 'situacao'); if (cs && cs.options) for (const o of ['Não iniciado','Aguardando material','Bloqueado']) if (!cs.options.includes(o)) cs.options.push(o);
 }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
@@ -683,10 +701,11 @@ function header(title, sub, actions){
   $('#hdr-actions').innerHTML = actions || '';
 }
 function render(){
-  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === (tab === 'obra' ? 'listas' : tab === 'auto' ? 'mais' : tab)));
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === (tab === 'obra' || tab === 'prio' ? 'listas' : tab === 'auto' ? 'mais' : tab)));
   const m = $('#main');
   if (tab === 'painel') m.innerHTML = renderPainel();
   else if (tab === 'obra') m.innerHTML = renderObra(view);
+  else if (tab === 'prio') m.innerHTML = renderPrio();
   else if (tab === 'topo') m.innerHTML = renderTopo();
   else if (tab === 'listas') m.innerHTML = view ? renderLista(view) : renderListas();
   else if (tab === 'auto') m.innerHTML = renderAuto();
@@ -701,7 +720,7 @@ function renderPainel(){
   const alerts = runRules();
   let h = `<input class="search" type="search" placeholder="Buscar IP, MAC, câmera, material" value="${esc(filter.q)}" data-in="search">`;
   if (filter.q.trim().length >= 2) return h + renderBusca(filter.q);
-  h += '<div class="grid">';
+  h += '<div class="grid">' + cartaoPrio();
   if (alerts.length) h += `<div class="card span2"><h3>⚡ Avisos <span class="muted">${alerts.length}</span></h3>${alerts.slice(0, 8).map(a => `<div class="alert ${a.level}" ${a.action ? `data-act="${a.action}"` : a.rec ? `data-act="open-rec" data-c="${a.coll}" data-r="${a.rec}"` : a.coll ? `data-act="open-list" data-c="${a.coll}"` : ''}><span class="ai">${{warn:'⚠️', bad:'⏰', good:'✅', info:'🔔'}[a.level] || '🔔'}</span><span class="at">${esc(a.text)}</span><button class="x" data-act="dismiss" data-k="${esc(a.key)}" aria-label="Dispensar">×</button></div>`).join('')}${alerts.length > 8 ? `<div class="muted">e mais ${alerts.length - 8}</div>` : ''}</div>`;
   S.widgets.forEach((w, i) => { h += renderWidget(w, i); });
   if (editPainel) h += `<button class="tile add span2" data-act="add-widget" style="min-height:64px">＋ Adicionar bloco ao painel</button>`;
@@ -767,33 +786,74 @@ function renderWidget(w, i){
 /* ---------- Listas ---------- */
 function renderListas(){
   header('Listas', 'Seus dados, do seu jeito', '');
-  return `<div class="tiles">${S.collections.map(c => `<button class="tile" data-act="open-list" data-c="${c.id}"><span class="e">${esc(c.icon || '📄')}</span><span><div class="n">${esc(c.name)}</div><div class="c">${recs(c.id).length} ${recs(c.id).length === 1 ? 'item' : 'itens'}</div></span></button>`).join('')}<button class="tile add" data-act="new-coll">＋ Nova lista</button></div>
+  const pr = prioridades(), nPr = pr.atrasado.length + pr.hoje.length + pr.parado.length;
+  return `<div class="tiles"><button class="tile" data-act="open-prio"><span class="e">🔥</span><span><div class="n">Prioridades</div><div class="c">${nPr ? nPr + (nPr === 1 ? ' urgente' : ' urgentes') : 'em dia'}</div></span></button>${S.collections.map(c => `<button class="tile" data-act="open-list" data-c="${c.id}"><span class="e">${esc(c.icon || '📄')}</span><span><div class="n">${esc(c.name)}</div><div class="c">${recs(c.id).length} ${recs(c.id).length === 1 ? 'item' : 'itens'}</div></span></button>`).join('')}<button class="tile add" data-act="new-coll">＋ Nova lista</button></div>
   <p class="hint" style="margin-top:14px">Cada lista é como uma aba de planilha, só que em cartões. Você escolhe os campos: texto, número, data, sim/não, opções ou fórmula.</p>`;
 }
 function renderLista(cId){
   const c = coll(cId); if (!c) { view = null; return renderListas(); }
   header(c.icon + ' ' + c.name, recs(cId).length + (recs(cId).length === 1 ? ' item' : ' itens'), `<button class="iconbtn" data-act="back">‹</button><button class="iconbtn" data-act="edit-coll" data-c="${c.id}">Campos</button><button class="iconbtn primary" data-act="new-rec" data-c="${c.id}">＋</button>`);
-  const chipF = c.fields.find(f => f.type === 'choice');
+  const sitF = c.fields.find(f => f.type === 'choice'), adm = cId === 'administrativas';
+  const chipF = adm && fld(c, 'prioridade') || sitF; // nas administrativas, os filtros são as prioridades
   const boolF = c.fields.find(f => f.type === 'bool');
   const dateF = c.fields.find(f => f.type === 'date');
+  const ordP = x => ({'Alta':0, 'Média':1, 'Baixa':2}[x.prioridade] ?? 3);
   let rs = recs(cId).slice();
   if (filter.q) { const q = filter.q.toLowerCase(); rs = rs.filter(r => c.fields.some(f => String(show(r, f, c)).toLowerCase().includes(q))); }
   if (filter.chip && chipF) rs = rs.filter(r => r[chipF.key] === filter.chip);
   let linkChip = '';
   if (filter.link) { const lf = fld(c, filter.link.f); if (lf) { rs = rs.filter(r => r[lf.key] === filter.link.v); const tc = coll(lf.target); const tr = tc && recs(lf.target).find(x => x.id === filter.link.v); linkChip = `<button class="chip on" data-act="clear-link">${esc(lf.label)}: ${esc(tr ? recTitle(tr, tc) : '?')} ×</button>`; } }
-  if (dateF) rs.sort((a, b) => { const x = a[dateF.key] || '9999', y = b[dateF.key] || '9999'; return cId === 'agenda' || cId === 'metas' || cId === 'cronograma' ? (x < y ? -1 : x > y ? 1 : 0) : (x < y ? 1 : x > y ? -1 : 0); });
+  if (dateF) rs.sort((a, b) => { const x = a[dateF.key] || '9999', y = b[dateF.key] || '9999'; return ['agenda', 'metas', 'cronograma', 'administrativas'].includes(cId) ? (x < y ? -1 : x > y ? 1 : 0) : (x < y ? 1 : x > y ? -1 : 0); });
   if (boolF) rs.sort((a, b) => (a[boolF.key] ? 1 : 0) - (b[boolF.key] ? 1 : 0));
-  else if (chipF) rs.sort((a, b) => (isDone(a[chipF.key]) ? 1 : 0) - (isDone(b[chipF.key]) ? 1 : 0));
+  else if (sitF) rs.sort((a, b) => (isDone(a[sitF.key]) ? 1 : 0) - (isDone(b[sitF.key]) ? 1 : 0) || (adm ? ordP(a) - ordP(b) : 0));
   let h = `<input class="search" type="search" placeholder="Buscar em ${esc(c.name)}" value="${esc(filter.q)}" data-in="search">`;
   if (linkChip) h += `<div class="chips">${linkChip}</div>`;
-  if (chipF) h += `<div class="chips"><button class="chip ${!filter.chip ? 'on' : ''}" data-act="chip" data-v="">Todos</button>${(chipF.options || []).map(o => `<button class="chip ${filter.chip === o ? 'on' : ''}" data-act="chip" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
+  if (chipF) h += `<div class="chips"><button class="chip ${!filter.chip ? 'on' : ''}" data-act="chip" data-v="">Todos</button>${(chipF.options || []).map(o => `<button class="chip ${filter.chip === o ? 'on' : ''}" data-act="chip" data-v="${esc(o)}">${adm ? 'Prioridade ' + esc(o.toLowerCase()) + ' · ' + recs(cId).filter(x => x.prioridade === o && !isDone(x.situacao)).length : esc(o)}</button>`).join('')}</div>`;
   if (!rs.length) h += `<div class="empty">${recs(cId).length ? 'Nada encontrado.' : 'Ainda vazio. Toque em ＋ para adicionar o primeiro.'}</div>`;
   const shown = c.fields.filter(f => f.key !== c.title && f.type !== 'longtext' && f.type !== 'bool' && f.type !== 'link').slice(0, 6);
   for (const r of rs) {
-    const pills = shown.map(f => { const s = show(r, f, c); return s ? `<span class="pill">${f.type === 'number' || f.type === 'formula' ? esc(f.label) + ' <b>' + esc(s) + '</b>' : esc(s)}</span>` : ''; }).join('');
-    h += `<div class="rec ${(boolF && r[boolF.key]) || (!boolF && chipF && isDone(r[chipF.key])) ? 'done' : ''}" data-act="open-rec" data-c="${c.id}" data-r="${r.id}">${boolF ? `<button class="chk ${r[boolF.key] ? 'on' : ''}" data-act="toggle" data-c="${c.id}" data-r="${r.id}" data-f="${boolF.key}" aria-label="${esc(boolF.label)}">${r[boolF.key] ? '✓' : ''}</button>` : ''}<div class="body"><div class="t">${esc(recTitle(r, c))}</div>${pills ? `<div class="meta">${pills}</div>` : ''}</div></div>`;
+    const pills = shown.map(f => { const s = show(r, f, c); return s ? `<span class="pill">${adm && f.key === 'prazo' ? 'Até ' + esc(s) : adm && f.key === 'prioridade' ? 'Prioridade ' + esc(s.toLowerCase()) : f.type === 'number' || f.type === 'formula' ? esc(f.label) + ' <b>' + esc(s) + '</b>' : esc(s)}</span>` : ''; }).join('');
+    h += `<div class="rec ${(boolF && r[boolF.key]) || (!boolF && sitF && isDone(r[sitF.key])) ? 'done' : ''}" data-act="open-rec" data-c="${c.id}" data-r="${r.id}">${boolF ? `<button class="chk ${r[boolF.key] ? 'on' : ''}" data-act="toggle" data-c="${c.id}" data-r="${r.id}" data-f="${boolF.key}" aria-label="${esc(boolF.label)}">${r[boolF.key] ? '✓' : ''}</button>` : ''}<div class="body"><div class="t">${esc(recTitle(r, c))}</div>${pills ? `<div class="meta">${pills}</div>` : ''}</div></div>`;
   }
   return h;
+}
+
+/* ---------- prioridades: calculadas na hora, a partir do cronograma e das pendências ---------- */
+function prioridades(){
+  const P = {atrasado:[], hoje:[], parado:[], perto:[], alta:[]}, H = dayNum(todayStr()), varias = recs('obras').filter(o => o.status !== 'Entregue').length > 1;
+  const entregue = new Set(recs('obras').filter(o => o.status === 'Entregue').map(o => o.id));
+  const vivos = id => coll(id) ? recs(id).filter(r => !isDone(r.situacao) && !entregue.has(r.obra)) : [];
+  const dias = n => n + (n === 1 ? ' dia' : ' dias');
+  const por = (g, c, r, txt, n) => P[g].push({c, r, txt, n, alta: r.prioridade === 'Alta' || /^PRIORIDADE/.test(r.atividade || '') ? 0 : 1, info: [r.codigo, r.quem || r.responsavel, varias ? nomeObra(r.obra) : ''].filter(Boolean).join(' · ')});
+  for (const r of vivos('cronograma')) {
+    const i = r.ini_prev ? dayNum(r.ini_prev) : null, f = r.fim_prev ? dayNum(r.fim_prev) : i, naoComecou = !r.situacao || /^(Não iniciado|A planejar)$/.test(r.situacao);
+    if (f != null && f < H) por('atrasado', 'cronograma', r, 'Atrasado há ' + dias(H - f), f - H);
+    else if (/^(Bloqueado|Aguardando material)$/.test(r.situacao || '') && (i == null || i - H <= 7)) por('parado', 'cronograma', r, r.situacao, i == null ? 99 : i - H);
+    else if (i != null && i < H && naoComecou) por('atrasado', 'cronograma', r, 'Era para começar há ' + dias(H - i), i - H);
+    else if (r.situacao === 'Em andamento' || (i != null && i <= H)) por('hoje', 'cronograma', r, f == null || f === H ? 'Hoje' : 'Até ' + fmtD(r.fim_prev || r.ini_prev), f == null ? 0 : f - H);
+    else if (i != null && i - H <= 3) por('perto', 'cronograma', r, i - H === 1 ? 'Amanhã' : 'Em ' + dias(i - H), i - H);
+  }
+  for (const id of ['pendencias', 'administrativas']) for (const r of vivos(id)) {
+    const n = r.prazo ? dayNum(r.prazo) - H : null;
+    if (n == null) { if (r.prioridade === 'Alta') por('alta', id, r, 'Sem prazo', 0); }
+    else if (n < 0) por('atrasado', id, r, 'Atrasado há ' + dias(-n), n);
+    else if (n === 0) por('hoje', id, r, 'Vence hoje', 0);
+    else if (n <= 3) por('perto', id, r, n === 1 ? 'Vence amanhã' : 'Vence em ' + dias(n), n);
+  }
+  for (const g in P) P[g].sort((a, b) => a.n - b.n || a.alta - b.alta);
+  return P;
+}
+const PRIO_G = [['atrasado', '⏰ Atrasado', 'bad'], ['hoje', '🔥 Para hoje', 'warn'], ['parado', '⛔ Parado', 'bad'], ['perto', '📅 Próximos 3 dias', ''], ['alta', '📌 Prioridade alta, sem prazo', '']];
+function renderPrio(){
+  const P = prioridades(), y = S.meta.sync;
+  header('Prioridades', y && y.ok ? 'planilha lida às ' + new Date(y.ok).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}) : 'cronograma e pendências', `<button class="iconbtn" data-act="back">‹</button>${y && y.url ? '<button class="iconbtn" data-act="sync-now">Atualizar</button>' : ''}`);
+  let h = '';
+  for (const [g, nome, cor] of PRIO_G) if (P[g].length) h += `<div class="section-title">${nome} · ${P[g].length}</div><div class="card">${P[g].map(x => `<div class="obra-row" data-act="open-rec" data-c="${x.c}" data-r="${x.r.id}"><div class="what"><b class="l2">${esc(recTitle(x.r, coll(x.c)))}</b><div class="muted">${esc({cronograma:'🗓️', pendencias:'📌', administrativas:'📨'}[x.c] + ' ' + x.info)}</div></div><span class="badge ${cor}">${esc(x.txt)}</span></div>`).join('')}</div>`;
+  return (h || '<div class="empty">Nada atrasado e nada urgente agora. 👍</div>') + '<p class="hint" style="margin-top:14px">Esta tela se monta sozinha com o cronograma e as pendências. Quando um item é concluído na planilha, ele sai daqui.</p>';
+}
+function cartaoPrio(){
+  const P = prioridades(), n = PRIO_G.slice(0, 4).filter(g => P[g[0]].length), t = [...P.atrasado, ...P.hoje].slice(0, 3);
+  return `<div class="card span2" data-act="open-prio"><h3>🔥 Prioridades <span class="muted">ver todas ›</span></h3><div style="display:flex;flex-wrap:wrap;gap:6px">${n.length ? n.map(([g, nome, cor]) => `<span class="badge ${cor}">${nome.replace(/^\S+ /, '')}: ${P[g].length}</span>`).join('') : '<span class="muted">Nada atrasado e nada urgente agora.</span>'}</div>${t.map(x => `<div style="margin-top:8px;font-size:14px">${x.txt.startsWith('Atrasado') || x.txt.startsWith('Era') ? '⏰' : '🔥'} ${esc(recTitle(x.r, coll(x.c)))}</div>`).join('')}</div>`;
 }
 
 /* ---------- busca geral ---------- */
@@ -1676,7 +1736,7 @@ async function sincronizar(manual){
   if (!manual && navigator.onLine === false) return;
   syncRodando = true; y.tent = Date.now(); if (manual) toast('Buscando na planilha...');
   try {
-    const r = await fetch(syncUrl(), {redirect:'follow', cache:'no-store'}); const txt = await r.text();
+    const r = await fetch(syncUrl(EQUIPE ? '' : '&adm=1'), {redirect:'follow', cache:'no-store'}); const txt = await r.text();
     let d; try { d = JSON.parse(txt); } catch(_) { throw new Error('o Google não respondeu com os dados. Confira o link e se o acesso está como "Qualquer pessoa"'); }
     if (!d.ok) throw new Error(d.erro === 'codigo' ? 'código de ligação errado' : d.erro);
     const n = syncPkg(d); y.ok = Date.now(); y.nome = d.nome; y.err = null; y.res = n; save();
@@ -1760,6 +1820,7 @@ document.addEventListener('click', e => {
     case 'back': if (tab === 'listas' && filter.link) { const lf = fld(coll(view), filter.link.f); if (lf && lf.target === 'obras') { go('obra', filter.link.v); break; } } go('listas', tab === 'obra' ? 'obras' : null); break;
     case 'new-rec': recForm(d.c); break;
     case 'open-rec': if (d.c === 'obras' && !d.edit) go('obra', d.r); else recForm(d.c, d.r); break;
+    case 'open-prio': go('prio'); break;
     case 'open-obra': go('obra', d.r); break;
     case 'ir-auto': go('auto'); break;
     case 'sync-cfg': ligarPlanilha(); break;
@@ -1828,7 +1889,10 @@ migrate();
 save();
 render();
 sincronizar();
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sincronizar(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { atualizarTela(); sincronizar(); } });
+// Com o app aberto, busca a planilha a cada 5 minutos (o limite fica dentro de sincronizar).
+function atualizarTela(){ if (['painel', 'prio'].includes(tab) && !filter.q && !editPainel && !$('#sheet').classList.contains('on')) render(); }
+setInterval(() => { if (document.visibilityState === 'visible') { sincronizar(); atualizarTela(); } }, 60000);
 </script>
 </body>
 </html>
