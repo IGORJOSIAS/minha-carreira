@@ -239,7 +239,7 @@ details.tvw summary{font-size:12px;color:var(--text-2);cursor:pointer;margin-top
    Dados ficam no próprio aparelho (localStorage).
    ========================================================= */
 const KEY = 'carreira.v1';
-const APP_VERSION = '1.7';
+const APP_VERSION = '1.8';
 const SEED_PLANO = false; // false = app vazio (seus dados entram pelo backup)
 
 /* ---------- utilidades ---------- */
@@ -802,6 +802,7 @@ function linhaItem(r, c, extra){
 /* ---------- manuais (links dos fabricantes + os que você adicionar) ---------- */
 const COLL_MAN = {id:'manuais', name:'Meus manuais', icon:'📖', title:'titulo', fields:[
   {key:'titulo', label:'Equipamento ou manual', type:'text'}, {key:'marca', label:'Marca', type:'text'}, {key:'link', label:'Link (Drive ou site)', type:'text'}, {key:'nota', label:'Observação', type:'text'}]};
+const PP = 'https://media.ppa.com.br/files/';
 const HB = 'https://www.hikvision.com/content/dam/hikvision/products/S000000001/S000000048/S000000061/S000000056/OFR000075/';
 const IB = 'https://backend.intelbras.com/sites/default/files/', CI = 'https://www.controlid.com.br/', SWI = 'https://manuais-switches.intelbras.com.br/pt-BR/switches/switchNG/';
 const MANUAIS = [
@@ -850,8 +851,26 @@ const MANUAIS = [
   ['Hikvision', 'Rádio série DS-3WF: guia rápido', HB + 'M000086340/Quick_Start_Guide/UD33234B_Baseline_Wireless-Bridge_Quick-Start-Guide_V1.0_20230712.pdf', 'Rádio ponto a ponto (wireless bridge). Em inglês.'],
   ['Hikvision', 'Rádio DS-3WF02C-5N/O', HB + 'M000011104/User_Manual/DS-3WF02C-5N&O-User-Manual.pdf', 'Manual do usuário, 5 GHz. Em inglês.'],
   ['Hikvision', 'Rádio DS-3WF01C-2N', HB + 'M000001439/User_Manual/DS-3WF01C-2N-User-Manual.pdf', 'Manual do usuário, para câmera de elevador. Em inglês.'],
-  ['PPA', 'Central Agility Legero', 'https://mediah.ppa.com.br/files/P31059_Central_AgilityLegero_REV6_1681731923995.pdf', 'Inclui gravar controle. Confira o modelo na placa.'],
-  ['PPA', 'Central Triflex Full Range', 'https://media.ppa.com.br/files/P30906_Manual_Triflex_Full_Range_REV10_1770812221431.pdf', 'Confira o modelo na placa.'],
+  ['PPA', 'Placa Triflex V2', PP + 'P36387-MANUAL-DE-INSTRUCOES-TRIFLEX-V2-3-idiomas-REVISAO-0_1777895710981.pdf', 'Esquema de ligação. A mais nova da linha, abril de 2026.'],
+  ['PPA', 'Placa Triflex IA', 'https://www.ppa.com.br/brasil/products/centrais-de-comando/jetflex/triflex-ia-1', 'Motor brushless. Página oficial, com o manual técnico.'],
+  ['PPA', 'Placa Triflex Full Range', PP + 'P30906_Manual_Triflex_Full_Range_REV10_1770812221431.pdf', 'Esquema de ligação, revisão 10'],
+  ['PPA', 'Placa Triflex Full Range com display', PP + 'P30531_Manual_TriflexFullRangeDisplay_REV8_1770812348920.pdf', 'Esquema de ligação, fevereiro de 2026'],
+  ['PPA', 'Placa Triflex Connect', PP + 'P04722_Central_TriflexConnect_REV6_1699302486729.pdf', 'Ligação e programação, revisão 6'],
+  ['PPA', 'Placa Triflex Connect Dupla', 'https://mediah.ppa.com.br/files/P06625_Central_TriflexConnectFullRangeDupla_REV3_1681819287761.pdf', 'Esquema de ligação, portão de duas folhas'],
+  ['PPA', 'Placa Triflex Connect Brushless', 'https://mediah.ppa.com.br/files/P04973_Central_TriflexConnectBrushless_REV2_1687452479211.pdf', 'Ligação e programação, motor brushless'],
+  ['PPA', 'Placa Triflex Connect 24 V', PP + 'P06607_Central_TriflexConnect24V_REV1_1641325_1681734910575.pdf', 'Esquema de ligação, motor brushless 24 V'],
+  ['PPA', 'Placa Triflex Facility', PP + 'P04902_Central_TriflexFacility_REV5_3632049_1681818735394.pdf', 'Ligação e programação, revisão 5'],
+  ['PPA', 'Placa Jetflex 24 V', PP + 'P33104_Central_Jetflex24V_REV0_1699019309351.pdf', 'Ligação da placa e das baterias'],
+  ['PPA', 'Placa Facility Connect', PP + 'P04640_Central_FacilityConnect_REV5_1681484102895.pdf', 'Programação e gravar controle'],
+  ['PPA', 'Placa Facility Top', PP + 'P19214_Central_FacilityTop_REV6_1681482097001.pdf', 'Manual técnico, revisão 6'],
+  ['PPA', 'Placa Agility Híbrida', PP + 'MANUAL_AGILITY_HIBRIDA_VERSAO_NAVEGAVEL_1716596630621.pdf', 'Programação e gravar controle, revisão 2'],
+  ['PPA', 'Placa Agility Pop Connect', PP + 'P09688_Central_AgilityPopConnect_REV3_1681496672563.pdf', 'Programação e gravar controle, revisão 3'],
+  ['PPA', 'Placa Agility Legero', 'https://mediah.ppa.com.br/files/P31059_Central_AgilityLegero_REV6_1681731923995.pdf', 'Programação e gravar controle, revisão 6'],
+  ['PPA', 'Placa Agility Top GT', PP + 'P35135-Manual-Central-Agility-Top-Gt_1752612454692.pdf', 'Manual da central'],
+  ['PPA', 'Placa Agility Slave', PP + 'P34924_-_MANUAL_DE_INSTRUCOES_CENTRAL_AGILITY_SLAVE_-_REVISAO_0_1754916341723.pdf', 'Manual de instruções'],
+  ['PPA', 'Placa DC 24 V Línea', PP + 'Manual-Central-DC-24V-Linea_1754917566887.pdf', 'Manual de instruções, abril de 2025'],
+  ['PPA', 'Placa Pop Prog', 'https://files.irroba.com.br/acreaaoi/download/1aee306d1e8e33cdee016a7fa6397f0f.p06105_central_popprog_rev5_1681483723636.pdf', 'Cópia no site de uma loja, revisão 5'],
+  ['PPA', 'Cancela Barrier Jetflex Brushless', PP + 'P09225_Cancelas_BarrierJetflexBrushless_REV2_1774555467885.pdf', 'Manual técnico, revisão 2'],
   ['Nice', 'WeGo: botão de saída', 'https://niceforyou.com/sites/default/files/2024-07/MANUAL_WEGO_BOTAO_DE_SAIDA.pdf', 'Manual de instalação']
 ].map(([marca, titulo, link, nota]) => ({marca, titulo, link, nota}));
 const linkOk = u => { u = String(u || '').trim(); if (!u) return ''; if (!/^[a-z][a-z0-9+.-]*:/i.test(u)) u = 'https://' + u; return /^https?:\/\//i.test(u) ? u : ''; };
@@ -1368,7 +1387,7 @@ const VOCAB = [
   ['c f t v|cftv', 'CFTV'], ['n v r|nvr', 'NVR'], ['d v r|dvr', 'DVR'], ['p o e', 'PoE'], ['r ?j ?45', 'RJ45'], ['u h f|uhf', 'UHF'], ['v[eê]? ?lan', 'VLAN'], ['i p|ip', 'IP'], ['ips', 'IPs'],
   ['(?:wi|uai) ?-?(?:fi|fai)', 'Wi-Fi'], ['(?:any|ani|eni|ane) ?desk', 'AnyDesk'], ['digi ?fort[ei]?', 'Digifort'], ['(?:wie|vie|wi|vi|ui)gand', 'Wiegand'], ['(?:qr|quer) ?code', 'QR Code'],
   ['(?:patch|pat|pati|pet) ?(?:panel|painel)', 'patch panel'], ['(?:patch|pat|pati|pet) ?corda?', 'patch cord'], ['firme? ?(?:ware|wer|uer)', 'firmware'], ['rel[eê]', 'relé'], ['rel[eê]s', 'relés'], ['bot[aou] ?eira', 'botoeira'],
-  ['p p a|ppa', 'PPA'], ['(?:m i p|mip) (?:mil|1\\.?000)', 'MIP 1000'], ['s ?1\\.?110 ?g ?-?p ?a', 'S1110G-PA'], ['s ?1\\.?128 ?g ?-?p ?a', 'S1128G-PA'], ['cate? ?(?:6|seis)', 'CAT6']
+  ['p p a|ppa|bpa|b p a', 'PPA'], ['tri ?flex', 'Triflex'], ['jet ?flex', 'Jetflex'], ['(?:m i p|mip) (?:mil|1\\.?000)', 'MIP 1000'], ['s ?1\\.?110 ?g ?-?p ?a', 'S1110G-PA'], ['s ?1\\.?128 ?g ?-?p ?a', 'S1128G-PA'], ['cate? ?(?:6|seis)', 'CAT6']
 ];
 const escRe = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const reTermo = p => new RegExp('(^|[^\\p{L}\\p{N}])(' + p + ')(?![\\p{L}\\p{N}])', 'giu');
