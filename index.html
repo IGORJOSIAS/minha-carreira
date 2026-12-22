@@ -245,7 +245,7 @@ details.tvw summary{font-size:12px;color:var(--text-2);cursor:pointer;margin-top
    Dados ficam no próprio aparelho (localStorage).
    ========================================================= */
 const KEY = 'carreira.v1';
-const APP_VERSION = '1.17';
+const APP_VERSION = '1.18';
 const SEED_PLANO = false; // false = app vazio (seus dados entram pelo backup)
 
 /* ---------- utilidades ---------- */
@@ -1673,7 +1673,7 @@ async function sincronizar(manual){
     const n = syncPkg(d); y.ok = Date.now(); y.nome = d.nome; y.err = null; y.res = n; save();
     if (manual || n.novos + n.mudou + n.saiu) toast(n.novos + n.mudou + n.saiu ? `Planilha: ${n.novos} novos, ${n.mudou} atualizados` : 'Tudo já estava em dia');
     const corpo = JSON.stringify(semLigacao()), marca = resumoTxt(JSON.stringify([S.records, S.collections]));
-    if (marca !== y.marca) {
+    if (!y.soLer && marca !== y.marca) {
       const e = await fetch(syncUrl(), {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: corpo}); const j = JSON.parse(await e.text());
       if (j.ok) { y.marca = marca; y.env = Date.now(); S.meta.lastBackup = Date.now(); } else throw new Error('recebi os dados, mas a cópia no Drive falhou: ' + j.erro);
     }
@@ -1687,11 +1687,13 @@ function ligarPlanilha(){
   openSheet('Ligar à planilha', `<p class="hint" style="margin:0 4px 12px">Cole aqui o link do app da Web criado no Google e o código de ligação, que está no começo do arquivo de código.</p>
     <div class="field"><label for="sy_url">Link do app da Web</label><input id="sy_url" type="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(y.url || '')}"></div>
     <div class="field"><label for="sy_k">Código de ligação</label><input id="sy_k" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(y.k || '')}"></div>
+    <div class="field inline"><label for="sy_main">Aparelho principal: guarda a cópia no Drive</label><input type="checkbox" id="sy_main" ${y.url && !y.soLer ? 'checked' : ''}></div>
+    <p class="hint" style="margin:0 4px 12px">Marque só no seu celular. Nos outros, deixe desmarcado: eles só recebem os dados da planilha.</p>
     ${y.url ? '<button class="btn danger" data-act="sync-off">Desligar da planilha</button>' : ''}`, () => {
     const m = /https:\/\/script\.google\.com\/[^\s?#]*\/exec/.exec(getIn('sy_url').trim()), k = getIn('sy_k').trim().replace(/^['"]|['"];?$/g, '');
     if (!m) { toast('O link precisa ser do script.google.com e terminar em /exec'); return false; }
     if (k.length < 12) { toast('Cole o código de ligação completo'); return false; }
-    S.meta.sync = {url: m[0], k}; save(); setTimeout(() => sincronizar(true), 350);
+    S.meta.sync = {url: m[0], k, soLer: !getIn('sy_main')}; save(); setTimeout(() => sincronizar(true), 350);
   }, 'Ligar');
 }
 function cartaoSync(){
@@ -1699,7 +1701,7 @@ function cartaoSync(){
   if (!y || !y.url) return `<div class="section-title">Planilha da obra</div><div class="card"><p style="margin:0 0 8px;font-size:14px">Ligue o app à planilha para ele se atualizar sozinho sempre que você abrir.</p><button class="btn primary" data-act="sync-cfg">🔗 Ligar à planilha</button></div>`;
   return `<div class="section-title">Planilha da obra</div><div class="card">
     <div class="list-item"><span>${esc(y.nome || 'Planilha')}</span><span class="muted">${y.ok ? 'atualizado ' + esc(hora(y.ok)) : 'ainda não atualizou'}</span></div>
-    <div class="list-item"><span>Cópia no Drive</span><span class="muted">${y.env ? esc(hora(y.env)) : 'ainda não'}</span></div>
+    <div class="list-item"><span>Cópia no Drive</span><span class="muted">${y.soLer ? 'não, este aparelho só recebe' : y.env ? esc(hora(y.env)) : 'ainda não'}</span></div>
     ${y.err ? `<div class="rstatus bad" role="status">Última tentativa falhou: ${esc(y.err)}.</div>` : ''}
     <button class="btn primary" data-act="sync-now" style="margin-top:8px">Atualizar agora</button>
     <button class="btn" data-act="sync-cal">📅 Assinar as datas da obra no Calendário</button>
