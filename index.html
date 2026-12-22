@@ -239,7 +239,7 @@ details.tvw summary{font-size:12px;color:var(--text-2);cursor:pointer;margin-top
    Dados ficam no próprio aparelho (localStorage).
    ========================================================= */
 const KEY = 'carreira.v1';
-const APP_VERSION = '1.8';
+const APP_VERSION = '1.9';
 const SEED_PLANO = false; // false = app vazio (seus dados entram pelo backup)
 
 /* ---------- utilidades ---------- */
@@ -818,6 +818,7 @@ const MANUAIS = [
   ['Intelbras', 'Interfonia MIP 1000', IB + '2021-06/Manual_MIP1000_portugues_01-21_site.pdf', 'Manual do usuário'],
   ['Intelbras', 'Interfonia MIP 1000 IP', IB + '2026-09/Manual_MIP1000_IP_03-26_site_1.pdf', 'Manual do usuário. Confira se o seu é o modelo IP.'],
   ['Intelbras', 'Fonte FA 1220S', 'https://www.intelbras.com/pt-br/ajuda-download/faq/fonte-de-alimentacao-ininterrupta-fa-1220-s-sem-bateria', 'Página oficial, com guia de instalação e vídeos'],
+  ['Intelbras', 'Fonte FA 1220S: manual em PDF', 'https://www.dicomp.com.br/downloads/materiais_apoio/datasheet/20630-2.pdf', 'Ligação da rede, saída auxiliar e fechadura. Cópia no site do distribuidor Dicomp.'],
   ['Intelbras', 'Fonte FA 1220S Mini', IB + '2025-12/Guia_FA_1220S_Mini_02-25_site.pdf', 'Guia de instalação'],
   ['Intelbras', 'Eletroímã FE 10300', IB + '2024-08/Guia_FE_10300_02-24_site.pdf', 'Guia do usuário'],
   ['Intelbras', 'Botoeira BT 4000', IB + '2022-12/Guia_BT_4000_bilingue_01-22_site.pdf', 'Guia de instalação'],
@@ -871,6 +872,9 @@ const MANUAIS = [
   ['PPA', 'Placa DC 24 V Línea', PP + 'Manual-Central-DC-24V-Linea_1754917566887.pdf', 'Manual de instruções, abril de 2025'],
   ['PPA', 'Placa Pop Prog', 'https://files.irroba.com.br/acreaaoi/download/1aee306d1e8e33cdee016a7fa6397f0f.p06105_central_popprog_rev5_1681483723636.pdf', 'Cópia no site de uma loja, revisão 5'],
   ['PPA', 'Cancela Barrier Jetflex Brushless', PP + 'P09225_Cancelas_BarrierJetflexBrushless_REV2_1774555467885.pdf', 'Manual técnico, revisão 2'],
+  ['Nice', 'WeGo Intertravamento: manual completo', 'https://www.niceforyou.com/sites/default/files/2025-08/3001xxxx-MANUAL-WEGO-INTERTRAVAMENTO-Rev-00-1.pdf', 'Módulo novo, 4, 2 ou sem botões. Ligação e tipos de clausura.'],
+  ['Nice', 'WeGo Intertravamento: guia rápido', 'https://www.niceforyou.com/sites/default/files/2025-08/GUIA-RAPIDO-WEGO-INTERTRAVAMENTO.pdf', 'Instruções básicas'],
+  ['Nice', 'Intertravamento LN-308 (antigo)', 'https://niceforyou.com/sites/default/files/upload/manuals/30009406-MANUAL-INST-MOD-INTERTRAVAMENTO-LN-308-Rev-01.pdf', 'Modelo anterior, para obras que já têm'],
   ['Nice', 'WeGo: botão de saída', 'https://niceforyou.com/sites/default/files/2024-07/MANUAL_WEGO_BOTAO_DE_SAIDA.pdf', 'Manual de instalação']
 ].map(([marca, titulo, link, nota]) => ({marca, titulo, link, nota}));
 const linkOk = u => { u = String(u || '').trim(); if (!u) return ''; if (!/^[a-z][a-z0-9+.-]*:/i.test(u)) u = 'https://' + u; return /^https?:\/\//i.test(u) ? u : ''; };
