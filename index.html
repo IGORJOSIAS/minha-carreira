@@ -64,7 +64,7 @@ nav.tabs button.qbtn{color:var(--accent);font-weight:600}
 details .search{background:var(--bg);box-shadow:none}
 .fixmsg span{flex:1;min-width:0;overflow-wrap:anywhere}
 .fixmsg .btn{width:auto;margin:0;padding:8px 12px;font-size:14px}
-nav.tabs .qic{width:52px;height:52px;margin-top:-22px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 4px 14px rgba(37,125,224,.35);border:3px solid var(--bg)}
+nav.tabs .qic{width:48px;height:48px;margin-top:-20px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 4px 14px rgba(37,125,224,.35);border:3px solid var(--bg)}
 .qtext{width:100%;min-height:110px;border:0;border-radius:14px;background:var(--surface);box-shadow:var(--shadow);padding:14px;font-size:18px;line-height:1.35;resize:vertical;outline:none}
 .mic{width:100%;border:0;border-radius:14px;padding:16px;margin:10px 0;font-size:17px;font-weight:650;background:var(--accent);color:var(--accent-ink);cursor:pointer}
 .mic.rec{background:var(--bad);animation:pulse 1.2s infinite}
@@ -134,6 +134,26 @@ svg.chart text.vlabel{fill:var(--text);font-size:11px;font-weight:600}
 .chips::-webkit-scrollbar{display:none}
 .chip{border:0;background:var(--surface);box-shadow:var(--shadow);border-radius:999px;padding:7px 13px;font-size:14px;white-space:nowrap;cursor:pointer}
 .chip.on{background:var(--text);color:var(--bg)}
+.stk{display:flex;gap:10px;align-items:center;background:var(--surface);border-radius:14px;box-shadow:var(--shadow);padding:10px 10px 10px 14px;margin-bottom:8px;cursor:pointer}
+.stk .body{flex:1;min-width:0}.stk .t{font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.stk .s{font-size:12px;color:var(--text-2);margin-top:2px}
+.stk .q{text-align:right;min-width:52px;font-variant-numeric:tabular-nums}.stk .q b{display:block;font-size:20px;line-height:1.1}.stk .q span{font-size:11px;color:var(--text-2)}
+.stk .q.zero b{color:var(--text-2)}.stk .q.neg b{color:var(--bad)}
+.stk .pm{display:flex;flex-direction:column;gap:6px}
+.stk .pm button{width:40px;height:34px;border-radius:10px;border:0;font-size:20px;font-weight:600;cursor:pointer;background:var(--surface-2);color:var(--text)}
+.stk .pm button.in{background:var(--accent-soft);color:var(--accent)}
+.stk.zerado{opacity:.6}
+.kpis3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}
+.kpis3 button{border:0;background:var(--surface);box-shadow:var(--shadow);border-radius:14px;padding:10px 8px;text-align:left;cursor:pointer}
+.kpis3 button.on{outline:2px solid var(--accent)}
+.kpis3 b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.kpis3 span{font-size:12px;color:var(--text-2)}
+.seg{display:flex;background:var(--surface-2);border-radius:12px;padding:3px;margin-bottom:12px}
+.seg button{flex:1;border:0;background:none;border-radius:9px;padding:10px;font-size:16px;font-weight:600;color:var(--text-2);cursor:pointer}
+.seg button.on{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+.bigq{font-size:30px!important;text-align:center;font-weight:650}
+.mov-row{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);cursor:pointer;font-size:14px}
+.mov-row .tp{font-weight:700;min-width:44px;text-align:right;font-variant-numeric:tabular-nums}.mov-row .tp.in{color:var(--good)}.mov-row .tp.out{color:var(--text-2)}
+.mov-row .w{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rec{display:flex;gap:12px;align-items:flex-start;background:var(--surface);border-radius:14px;box-shadow:var(--shadow);padding:12px 14px;margin-bottom:10px;cursor:pointer}
 .rec .chk{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--line);background:none;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--accent-ink);cursor:pointer;margin-top:1px}
 .rec .chk.on{background:var(--good);border-color:var(--good)}
@@ -230,6 +250,7 @@ details.tvw summary{font-size:12px;color:var(--text-2);cursor:pointer;margin-top
   <button data-tab="listas"><span class="ic">🗂️</span>Listas</button>
   <button data-tab="topo"><span class="ic">🌐</span>Topologia</button>
   <button data-act="quick" class="qbtn" aria-label="Registro rápido"><span class="qic">🎤</span>Registrar</button>
+  <button data-tab="estoque"><span class="ic">📦</span>Estoque</button>
   <a href="https://claude.ai/artifact/7neG5o7DVWeuAktHbwHiJd" target="_blank" rel="noopener"><span class="ic">📋</span>One Page</a>
   <button data-tab="manuais"><span class="ic">📖</span>Manuais</button>
   <button data-tab="mais"><span class="ic">⚙️</span>Mais</button>
@@ -261,7 +282,7 @@ const COLL_ADM = {id:'administrativas', name:'Pendências administrativas', icon
   {key:'ref', label:'Referência', type:'text'},
   {key:'obra', label:'Obra', type:'link', target:'obras'}
 ]};
-const APP_VERSION = '1.20';
+const APP_VERSION = '1.21';
 const SEED_PLANO = false; // false = app vazio (seus dados entram pelo backup)
 
 /* ---------- utilidades ---------- */
@@ -380,6 +401,17 @@ function seed(){
       {key:'valor', label:'Valor total (R$)', type:'number'},
       {key:'situacao', label:'Situação da compra', type:'text'},
       {key:'alerta', label:'Alerta', type:'text'},
+      {key:'obs', label:'Observações', type:'longtext'}
+    ]},
+    {id:'movimentos', name:'Movimentos de estoque', icon:'🔄', title:'item', fields:[
+      {key:'item', label:'Item', type:'text'},
+      {key:'tipo', label:'Tipo', type:'choice', options:['Entrada','Saída']},
+      {key:'qtd', label:'Quantidade', type:'number'},
+      {key:'unidade', label:'Unidade', type:'text'},
+      {key:'data', label:'Data', type:'date'},
+      {key:'material', label:'Item do estoque', type:'link', target:'materiais'},
+      {key:'obra', label:'Obra', type:'link', target:'obras'},
+      {key:'local', label:'Onde / para quê', type:'text'},
       {key:'obs', label:'Observações', type:'longtext'}
     ]},
     {id:'testes', name:'Testes e aceite', icon:'✅', title:'teste', fields:[
@@ -527,6 +559,7 @@ function migrate(){
     for (const w of base.widgets) if (!S.widgets.some(x => x.title === w.title)) S.widgets.splice(at++, 0, w);
     S.meta.schema = 2;
   }
+  if (!coll('movimentos')) { const mv = seed().collections.find(c => c.id === 'movimentos'); const i = S.collections.findIndex(x => x.id === 'materiais'); S.collections.splice(i < 0 ? S.collections.length : i + 1, 0, mv); recs('movimentos'); }
   if (ATHENEE) { mergePkg(ATHENEE); S.meta.athenee = 1; }
   const cu = coll('cursos'); if (cu) for (const f of [{key:'data', label:'Data do certificado', type:'date'}, {key:'carga', label:'Carga horária (h)', type:'number'}, {key:'registro', label:'Código do certificado', type:'text'}, {key:'link', label:'Certificado (link do Drive)', type:'text'}, {key:'notas', label:'Notas', type:'longtext'}]) if (!fld(cu, f.key)) cu.fields.push(f);
   if (!EQUIPE && !S.meta.adm) {
@@ -711,6 +744,7 @@ function render(){
   else if (tab === 'listas') m.innerHTML = view ? renderLista(view) : renderListas();
   else if (tab === 'auto') m.innerHTML = renderAuto();
   else if (tab === 'manuais') m.innerHTML = renderManuais();
+  else if (tab === 'estoque') m.innerHTML = renderEstoque();
   else m.innerHTML = renderMais();
 }
 
@@ -899,6 +933,9 @@ const MANUAIS = [
   ['Intelbras', 'Câmeras VIPC 1230 B G2 e D G2', IB + '2026-04/Manual_VIPC_1230_BD_G2_02-26_site%20v7.pdf', 'Manual do usuário, bullet e dome'],
   ['Intelbras', 'Interfonia MIP 1000', IB + '2021-06/Manual_MIP1000_portugues_01-21_site.pdf', 'Manual do usuário'],
   ['Intelbras', 'Interfonia MIP 1000 IP', IB + '2026-09/Manual_MIP1000_IP_03-26_site_1.pdf', 'Manual do usuário. Confira se o seu é o modelo IP.'],
+  ['Intelbras', 'Terminal Programador TPI V2', 'https://www.intelbras.com/pt-br/terminal-programador-intelbras-tpi-v2', 'Página oficial. Programa as centrais de interfonia CP, Comunic e Collective i. O app TPI V2 (Android ou Windows) se baixa por lá.'],
+  ['Intelbras', 'TPI V2: ficha técnica', IB + '2025-10/Ficha%20T%C3%A9cnica%20TPI%20V2%202.pdf', 'Centrais compatíveis e cabo adaptador, que é vendido à parte'],
+  ['Intelbras', 'TPI: como instalar e conectar', IB + 'integration/como_instalar_o_terminal_programador_intelbras_tpi.pdf', 'Versão anterior (2018), no Windows: drivers, cabo e porta COM. Serve de referência para a ligação.'],
   ['Intelbras', 'Fonte FA 1220S', 'https://www.intelbras.com/pt-br/ajuda-download/faq/fonte-de-alimentacao-ininterrupta-fa-1220-s-sem-bateria', 'Página oficial, com guia de instalação e vídeos'],
   ['Intelbras', 'Fonte FA 1220S: manual em PDF', 'https://www.dicomp.com.br/downloads/materiais_apoio/datasheet/20630-2.pdf', 'Ligação da rede, saída auxiliar e fechadura. Cópia no site do distribuidor Dicomp.'],
   ['Intelbras', 'Fonte FA 1220S Mini', IB + '2025-12/Guia_FA_1220S_Mini_02-25_site.pdf', 'Guia de instalação'],
@@ -1190,7 +1227,9 @@ function renderObra(id){
   if (!termos.length) {
     let tiles = '';
     for (const oc of S.collections) for (const lf of oc.fields.filter(f => f.type === 'link' && f.target === 'obras')) {
-      const n = recs(oc.id).filter(x => x[lf.key] === id).length; if (!n) continue;
+      const n = recs(oc.id).filter(x => x[lf.key] === id).length; if (!n && oc.id !== 'materiais') continue;
+      if (oc.id === 'movimentos') continue;
+      if (oc.id === 'materiais') { const em = recs('materiais').filter(x => x.obra === id && (saldoOf(x) || 0) > 0).length; tiles += `<button class="tile" style="min-height:76px;padding:12px" data-act="open-estoque" data-r="${id}"><span class="e" style="font-size:20px">📦</span><span><div class="n" style="font-size:14px">Estoque</div><div class="c">${em} em estoque · ${n} itens</div></span></button>`; continue; }
       tiles += `<button class="tile" style="min-height:76px;padding:12px" data-act="open-list" data-c="${oc.id}" data-lf="${lf.key}" data-lv="${id}"><span class="e" style="font-size:20px">${esc(oc.icon)}</span><span><div class="n" style="font-size:14px">${esc(oc.name)}</div><div class="c">${n}</div></span></button>`;
     }
     h += `<button class="btn primary" data-act="quick" data-link="${id}" style="margin-bottom:12px">🎤 Registrar nesta obra</button>${eq.length ? `<button class="btn" data-act="topo-ver" data-r="${id}" style="margin:0 0 12px">🌐 Ver topologia</button>` : ''}<div class="tiles">${tiles}</div>`;
@@ -1208,6 +1247,119 @@ function renderObra(id){
     for (const k in grupos) { const tipos = {}; grupos[k].forEach(r => { const t = r.tipo || 'Outros'; tipos[t] = (tipos[t] || 0) + 1; }); h += `<details class="card setor" ${termos.length ? 'open' : ''}><summary><b>${esc(k)}</b><span class="muted">${esc(Object.entries(tipos).map(([t, n]) => t + ' ' + n).join(' · '))}</span></summary>${grupos[k].map(r => linhaItem(r, ec, [r.tipo, r.porta ? 'porta ' + r.porta : ''].filter(Boolean).join(' · ')).replace(' · ' + esc(k), '')).join('')}</details>`; }
   } else if (termos.length) h += '<div class="empty">Nada encontrado.</div>';
   return h;
+}
+
+/* ---------- Estoque ---------- */
+let estF = {q:'', chip:'estoque'};
+// Itens que vêm da planilha são reescritos por ela a cada atualização. Por isso o movimento feito no app fica "pendente"
+// e soma no saldo até alguém lançar na planilha e marcar como lançado. Itens criados no app mudam direto.
+const daPlanilha = m => { const y = S.meta.sync; return !!(y && y.pre && String(m.id).startsWith(y.pre)); };
+function saldoBase(m){ if (m.saldo != null && m.saldo !== '' && isFinite(Number(m.saldo))) return Number(m.saldo); if (m.qtd_chegou != null && m.qtd_chegou !== '' && isFinite(Number(m.qtd_chegou))) return Number(m.qtd_chegou) - (Number(m.qtd_usada) || 0); return null; }
+function saldoOf(m){ const b = saldoBase(m); const pend = recs('movimentos').filter(x => x.pendente && x.material === m.id); if (!pend.length) return b; return (b || 0) + pend.reduce((a, x) => a + (x.tipo === 'Entrada' ? 1 : -1) * (Number(x.qtd) || 0), 0); }
+const AREC = /^(Aguardando entrega|Recebido parcial|Em troca)/;
+function estCat(m){
+  const s = saldoOf(m);
+  if (/^(Cancelado|Ajuste financeiro)/.test(m.resumo || '')) return 'fora';
+  if (m.alerta || (s != null && s < 0) || /^(A conferir|Usado sem entrada)/.test(m.resumo || '')) return 'alerta';
+  if (AREC.test(m.resumo || '') && !(s > 0)) return 'receber';
+  if (s > 0) return 'estoque';
+  return 'zerado';
+}
+function estoqueObraId(){
+  const ob = recs('obras'); let id = S.meta.estoqueObra;
+  if (id && ob.some(o => o.id === id)) return id;
+  const withMat = ob.filter(o => recs('materiais').some(m => m.obra === o.id));
+  const o = withMat.find(x => x.status === 'Em andamento') || withMat[0] || ob.find(x => x.status === 'Em andamento') || ob[0];
+  return o ? o.id : null;
+}
+function renderEstoque(){
+  const oid = estoqueObraId(); const ob = recs('obras').find(o => o.id === oid);
+  header('📦 Estoque', ob ? ob.obra : 'Escolha uma obra', ob ? `<button class="iconbtn primary" data-act="est-new" aria-label="Item novo">＋</button>` : '');
+  if (!ob) return `<div class="empty">Cadastre uma obra primeiro. Toque em 🎤 Registrar e diga "nova obra" e o nome.</div>`;
+  const outras = recs('obras').filter(o => o.status !== 'Entregue' || o.id === oid);
+  let h = outras.length > 1 ? `<div class="chips">${outras.map(o => `<button class="chip ${o.id === oid ? 'on' : ''}" data-act="est-obra" data-r="${o.id}">${esc(o.obra)}</button>`).join('')}</div>` : '';
+  const all = recs('materiais').filter(m => m.obra === oid);
+  const cnt = k => all.filter(m => estCat(m) === k).length;
+  h += `<div class="kpis3">${[['estoque', 'Em estoque'], ['zerado', 'Zerados'], ['alerta', 'Conferir']].map(([k, l]) => `<button class="${estF.chip === k ? 'on' : ''}" data-act="est-chip" data-v="${k}"><b>${cnt(k)}</b><span>${l}</span></button>`).join('')}</div>`;
+  const pend = recs('movimentos').filter(x => x.pendente && x.obra === oid);
+  if (pend.length) h += `<div class="alert warn" style="margin-bottom:12px"><span class="ai">⏳</span><span class="at">${pend.length} movimento${pend.length > 1 ? 's' : ''} feito${pend.length > 1 ? 's' : ''} no app ainda não ${pend.length > 1 ? 'estão' : 'está'} na planilha. O saldo daqui já ${pend.length > 1 ? 'conta com eles' : 'conta com ele'}. Depois de lançar na planilha, toque em <b data-act="mov-ok" data-r="${oid}" style="text-decoration:underline;cursor:pointer">já lancei</b>.</span></div>`;
+  h += `<input class="search" type="search" placeholder="Buscar item do estoque" value="${esc(estF.q)}" data-in="est-search">`;
+  h += `<div class="chips">${[['estoque', 'Em estoque'], ['receber', 'A receber'], ['zerado', 'Zerados'], ['alerta', 'Conferir'], ['todos', 'Todos']].map(([k, l]) => `<button class="chip ${estF.chip === k ? 'on' : ''}" data-act="est-chip" data-v="${k}">${l}</button>`).join('')}</div>`;
+  let rs = all;
+  if (estF.q) { const q = norm(estF.q); rs = rs.filter(m => norm([m.material, m.codigo, m.obs].join(' ')).includes(q)); }
+  else if (estF.chip !== 'todos') rs = rs.filter(m => estCat(m) === estF.chip);
+  rs = rs.slice().sort((a, b) => ((saldoOf(b) > 0) - (saldoOf(a) > 0)) || String(a.material || '').localeCompare(String(b.material || ''), 'pt-BR'));
+  if (!rs.length) h += `<div class="empty">${all.length ? 'Nada aqui.' : 'Estoque vazio. Toque em ＋ para lançar o primeiro item.'}</div>`;
+  for (const m of rs) {
+    const s = saldoOf(m); const u = m.unidade || '';
+    const sub = [m.codigo, m.qtd_chegou != null && m.qtd_chegou !== '' ? `entrou ${fmtN(m.qtd_chegou)}` : '', m.qtd_usada ? `usou ${fmtN(m.qtd_usada)}` : '', m.alerta || (AREC.test(m.resumo || '') ? m.resumo : '')].filter(Boolean).join(' · ');
+    h += `<div class="stk ${s != null && s <= 0 && !m.alerta ? 'zerado' : ''}" data-act="open-rec" data-c="materiais" data-r="${m.id}"><div class="body"><div class="t">${esc(m.material || '(sem nome)')}</div>${sub ? `<div class="s">${esc(sub)}</div>` : ''}</div><div class="q ${s == null ? 'zero' : s < 0 ? 'neg' : s === 0 ? 'zero' : ''}"><b>${s == null ? '–' : fmtN(s)}</b><span>${esc(u)}</span></div><div class="pm"><button class="in" data-act="mov" data-t="Entrada" data-r="${m.id}" aria-label="Entrada">＋</button><button data-act="mov" data-t="Saída" data-r="${m.id}" aria-label="Saída">−</button></div></div>`;
+  }
+  const movs = recs('movimentos').filter(x => x.obra === oid).sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')) || (b._t || 0) - (a._t || 0)).slice(0, 10);
+  h += `<div class="card" style="margin-top:14px"><h3>Últimos movimentos</h3>${movs.length ? movs.map(x => `<div class="mov-row" data-act="open-rec" data-c="movimentos" data-r="${x.id}"><span class="tp ${x.tipo === 'Entrada' ? 'in' : 'out'}">${x.tipo === 'Entrada' ? '+' : '−'}${fmtN(x.qtd)}</span><span class="w">${x.pendente ? '⏳ ' : ''}${esc(x.item || '')}${x.local ? ' · ' + esc(x.local) : ''}</span><span class="muted">${esc(fmtD(x.data))}</span></div>`).join('') + `<button class="btn" data-act="open-list" data-c="movimentos" data-lf="obra" data-lv="${oid}" style="margin-top:8px">Ver todos os movimentos</button>` : '<div class="empty">Use ＋ para entrada e − para saída. Também dá para falar no 🎤: "saída de 2 eletroímãs para o Espaço Pet".</div>'}</div>`;
+  return h;
+}
+function applyMov(m, tipo, q, extra){
+  if (daPlanilha(m)) { const mv = Object.assign({id: uid(), item: m.material, tipo, qtd: q, unidade: m.unidade || '', data: todayStr(), material: m.id, obra: m.obra || null, pendente: true, _t: Date.now()}, extra || {}); recs('movimentos').push(mv); return mv; }
+  const s0 = saldoBase(m) || 0;
+  if (tipo === 'Entrada') { m.qtd_chegou = (Number(m.qtd_chegou) || 0) + q; m.saldo = s0 + q; }
+  else { m.qtd_usada = (Number(m.qtd_usada) || 0) + q; m.saldo = s0 - q; }
+  if (m.saldo > 0) m.resumo = 'Em estoque'; else if (m.saldo === 0) m.resumo = 'Consumido / instalado';
+  if (m.saldo < 0) m.alerta = 'Uso maior que entrada'; else if (m.alerta === 'Uso maior que entrada' || m.alerta === 'Uso sem entrada registrada') m.alerta = '';
+  const mv = Object.assign({id: uid(), item: m.material, tipo, qtd: q, unidade: m.unidade || '', data: todayStr(), material: m.id, obra: m.obra || null, _t: Date.now()}, extra || {});
+  recs('movimentos').push(mv); return mv;
+}
+function movForm(mId, tipo){
+  const m = recs('materiais').find(x => x.id === mId); if (!m) return;
+  let t = tipo || 'Saída';
+  const draw = () => {
+    const s = saldoOf(m);
+    $('#sh-body').innerHTML = `<div class="seg"><button class="${t === 'Entrada' ? 'on' : ''}" data-act="mov-tipo" data-v="Entrada">＋ Entrada</button><button class="${t === 'Saída' ? 'on' : ''}" data-act="mov-tipo" data-v="Saída">− Saída</button></div>
+      <div class="card" style="margin-bottom:12px"><b>${esc(m.material)}</b><div class="muted">${esc(m.codigo || '')}${m.codigo ? ' · ' : ''}saldo atual ${s == null ? '–' : fmtN(s)} ${esc(m.unidade || '')}</div></div>
+      <div class="field"><label for="mv_q">Quantidade${m.unidade ? ' (' + esc(m.unidade) + ')' : ''}</label><input id="mv_q" class="bigq" type="number" inputmode="decimal" step="any" value="1"></div>
+      <div class="field"><label for="mv_local">${t === 'Entrada' ? 'De onde veio (fornecedor, quem trouxe)' : 'Onde foi usado / para quem'}</label><input id="mv_local" value=""></div>
+      <div class="field"><label for="mv_data">Data</label><input id="mv_data" type="date" value="${todayStr()}"></div>
+      <div class="field"><label for="mv_obs">Observação</label><textarea id="mv_obs" style="min-height:60px"></textarea></div>`;
+  };
+  openSheet(t === 'Entrada' ? 'Entrada no estoque' : 'Saída do estoque', '', () => {
+    const q = Number(String(getIn('mv_q')).replace(',', '.'));
+    if (!(q > 0)) { toast('Informe a quantidade'); return false; }
+    applyMov(m, t, q, {local: getIn('mv_local').trim(), data: getIn('mv_data') || todayStr(), obs: getIn('mv_obs').trim()});
+    if (t === 'Entrada' && getIn('mv_local').trim() && !m.fornecedor) m.fornecedor = getIn('mv_local').trim();
+    save(); toast(`${t === 'Entrada' ? '+' : '−'}${fmtN(q)} ${m.unidade || ''} · saldo ${fmtN(saldoOf(m))}`); fireNewAlerts();
+  }, 'Lançar');
+  movForm.setTipo = v => { const keep = {q: getIn('mv_q'), l: getIn('mv_local'), d: getIn('mv_data'), o: getIn('mv_obs')}; t = v; $('#sh-title').textContent = t === 'Entrada' ? 'Entrada no estoque' : 'Saída do estoque'; draw(); $('#mv_q').value = keep.q; $('#mv_local').value = keep.l; $('#mv_data').value = keep.d; $('#mv_obs').value = keep.o; };
+  draw(); $('#sh-body').oninput = null; $('#sh-body').onchange = null;
+  setTimeout(() => { const e = $('#mv_q'); if (e) { e.focus(); e.select(); } }, 300);
+}
+function newItemForm(nome, qtd){
+  const oid = estoqueObraId(); const ob = recs('obras').find(o => o.id === oid);
+  openSheet('Item novo no estoque', `<p class="hint" style="margin:0 4px 12px">Obra: <b>${esc(ob ? ob.obra : '')}</b></p>
+    <div class="field"><label for="ni_nome">Item</label><input id="ni_nome" value="${esc(nome || '')}" placeholder="Ex.: Eletroímã Intelbras FE 20150"></div>
+    <div class="row-btns" style="gap:8px"><div class="field" style="flex:1"><label for="ni_q">Quantidade que entrou</label><input id="ni_q" class="bigq" type="number" inputmode="decimal" step="any" value="${esc(qtd ?? '')}"></div><div class="field" style="width:110px"><label for="ni_u">Unidade</label><input id="ni_u" value="un."></div></div>
+    <div class="field"><label for="ni_f">Fornecedor / de onde veio</label><input id="ni_f"></div>
+    <div class="field"><label for="ni_c">Código (opcional)</label><input id="ni_c" placeholder="Em branco = automático"></div>`, () => {
+    const n = getIn('ni_nome').trim(); if (!n) { toast('Dê um nome ao item'); return false; }
+    const q = Number(String(getIn('ni_q')).replace(',', '.')) || 0;
+    let cod = getIn('ni_c').trim();
+    if (!cod) { const ns = recs('materiais').filter(x => x.obra === oid && /^EST-A\d+$/.test(x.codigo || '')).map(x => Number(x.codigo.slice(5))); cod = 'EST-A' + ((ns.length ? Math.max(...ns) : 0) + 1); }
+    const m = {id: uid(), material: n, codigo: cod, unidade: getIn('ni_u').trim() || 'un.', fornecedor: getIn('ni_f').trim(), obra: oid, qtd_chegou: 0, qtd_usada: 0, saldo: 0, resumo: 'Em estoque'};
+    recs('materiais').push(m);
+    if (q > 0) applyMov(m, 'Entrada', q, {local: m.fornecedor}); else m.qtd_chegou = null;
+    save(); toast('Item lançado no estoque');
+  }, 'Lançar');
+  $('#sh-body').oninput = null; $('#sh-body').onchange = null;
+}
+function findMat(n, oid){
+  const GEN = new Set(['para','com','sem','intelbras','control','unidade','unidades','preto','preta','branco','branca','metros','metro','caixa','caixas','tipo','modelo']);
+  let best = null, bs = 0;
+  for (const m of recs('materiais').filter(x => !oid || x.obra === oid)) {
+    const toks = [...new Set(norm(m.material).split(/[^a-z0-9]+/).filter(t => t.length >= 4 && !GEN.has(t) && !STOP.has(t)))];
+    const sc = toks.filter(t => new RegExp('\\b' + t.slice(0, Math.max(4, t.length - 2))).test(n)).length + (m.codigo && n.includes(norm(m.codigo)) ? 3 : 0);
+    const adj = sc + ((saldoOf(m) || 0) > 0 ? 0.2 : 0);
+    if (sc && adj > bs) { bs = adj; best = m; }
+  }
+  return best;
 }
 
 /* ---------- Automações ---------- */
@@ -1292,6 +1444,8 @@ function recForm(cId, rId){
       const rel = recs(oc.id).filter(x => x[lf.key] === rId);
       const cf = oc.fields.find(f => f.type === 'choice'); const bf = oc.fields.find(f => f.type === 'bool');
       const open = cf && ['situacao', 'resultado'].includes(cf.key) ? rel.filter(x => !isDone(x[cf.key])).length : bf ? rel.filter(x => !x[bf.key]).length : null;
+      if (oc.id === 'materiais') { const em = rel.filter(x => (saldoOf(x) || 0) > 0).length; tiles += `<button class="tile" style="min-height:84px;padding:12px" data-act="open-estoque" data-r="${rId}"><span class="e" style="font-size:22px">📦</span><span><div class="n" style="margin-top:4px;font-size:14px">Estoque</div><div class="c">${em} em estoque · ${rel.length} itens</div></span></button>`; continue; }
+      if (oc.id === 'movimentos') continue;
       tiles += `<button class="tile" style="min-height:84px;padding:12px" data-act="open-list" data-c="${oc.id}" data-lf="${lf.key}" data-lv="${rId}"><span class="e" style="font-size:22px">${esc(oc.icon)}</span><span><div class="n" style="margin-top:4px;font-size:14px">${esc(oc.name)}</div><div class="c">${rel.length}${open != null && open !== rel.length ? ` · ${open} em aberto` : ''}</div></span></button>`;
     }
     if (tiles) related = `<button class="mic" data-act="quick" data-link="${rId}" style="margin-top:0">🎤 Registrar nesta obra</button><div class="tiles">${tiles}</div>`;
@@ -1490,7 +1644,23 @@ function parseQuick(text){
   const nova = /\b(nova obra|cadastrar obra|comecei (a )?obra|iniciei (a )?obra)\b\s*(.*)/.exec(n);
   P.entregue = /\b(entreguei|entregue|finalizei|terminei)\b/.test(n);
   const tema = /ccna|rede|switch|vlan|roteamento|packet/.test(n) ? 'CCNA' : /digifort|psim|vms|genetec|milestone/.test(n) ? 'PSIM / Digifort' : /sdai|incendio|ascael|detector/.test(n) ? 'SDAI / Ascael' : /\bia\b|analitic|lpr|facial|placa/.test(n) ? 'IA aplicada' : /python|script/.test(n) ? 'Python' : null;
-  if (nova) { P.dest = 'novaobra'; const raw = text.trim(); const rest = nova[nova.length - 1] || ''; const idx = norm(raw).indexOf(nova[0]); P.novoNome = raw.slice(idx + nova[0].length - rest.length).replace(/^[\s:,-]+/, '').replace(/[.]+$/, '') || 'Nova obra'; }
+  const mvv = /\b(entrada|recebi|recebemos|recebido|recebidos|chegou|chegaram|saida|usei|usamos|gastei|baixa|retirei|retiramos)\b/.exec(n);
+  if (mvv && !nova) {
+    const qm = /(\d+(?:[.,]\d+)?)/.exec(n.slice(mvv.index)) || /\b(um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|quinze|vinte|trinta)\b/.exec(n.slice(mvv.index));
+    const oidH = (P.obra && P.obra.id) || S.meta.estoqueObra || S.meta.lastObra || null;
+    P.movTipo = /entrada|receb|cheg/.test(mvv[1]) ? 'Entrada' : 'Saída';
+    P.movQ = qm ? (isFinite(Number(qm[1].replace(',', '.'))) ? Number(qm[1].replace(',', '.')) : NUMW[qm[1]]) : null;
+    P.mat = findMat(n, oidH);
+    const unitAfter = qm ? n.slice(mvv.index).slice(n.slice(mvv.index).indexOf(qm[0]) + qm[0].length) : '';
+    if (P.movQ != null && (P.mat || P.movTipo === 'Entrada') && !/^\s*(horas?|h\b|minutos?|min\b|cameras?|retornos?|dias?)/.test(unitAfter)) {
+      P.dest = 'estoque';
+      const raw = text.trim(); const after = qm ? norm(raw).indexOf(qm[0], mvv.index) : -1;
+      P.matNome = after >= 0 ? raw.slice(after + qm[0].length).replace(/^\s*(de|do|da)\s+/i, '').replace(/\s+(para|pro|pra|no|na)\s+.*$/i, '').replace(/[.]+$/, '').trim() : '';
+      const para = /\b(?:para|pro|pra)\s+(.+)$/i.exec(raw); P.movLocal = para ? para[1].replace(/[.]+$/, '') : '';
+    }
+  }
+  if (P.dest === 'estoque') {}
+  else if (nova) { P.dest = 'novaobra'; const raw = text.trim(); const rest = nova[nova.length - 1] || ''; const idx = norm(raw).indexOf(nova[0]); P.novoNome = raw.slice(idx + nova[0].length - rest.length).replace(/^[\s:,-]+/, '').replace(/[.]+$/, '') || 'Nova obra'; }
   else if (/^\s*(conquista|ideia|conselho|proposta)\b/.test(n)) { P.dest = 'ideias'; const t = /^\s*(conquista|ideia|conselho|proposta)/.exec(n)[1]; P.tag = {conquista:'Conquista', ideia:'Ideia', conselho:'Conselho', proposta:'Proposta'}[t]; P.titulo = text.trim().replace(/^\s*\S+[\s:,-]*/, ''); }
   else if (/\b(estudei|estudo|estudando|aula|curso|simulado|li |lendo)\b/.test(n) && !P.obra) { P.dest = 'estudos'; P.minutos = min != null ? min : hor != null ? Math.round(hor * 60) : 45; P.tema = tema || 'Outro'; }
   else if (Object.keys(P.nums).length || P.entregue) P.dest = 'obranum';
@@ -1541,8 +1711,8 @@ function corrigir(txt){
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let recog = null;
 function quickCapture(linkId){
-  let P = parseQuick(''), forced = null, obraSel = linkId || null, novoNome = '';
-  const DEST = {diario:'📝 Diário da obra', pendencia:'📌 Pendência', obranum:'🏗️ Números da obra', novaobra:'➕ Nova obra', estudos:'📚 Estudo', ideias:'💡 Ideia ou conquista'}; if (EQUIPE) PESSOAIS.forEach(k => delete DEST[k]);
+  let P = parseQuick(''), forced = null, obraSel = linkId || null, novoNome = '', matSel = null;
+  const DEST = {estoque:'📦 Estoque', diario:'📝 Diário da obra', pendencia:'📌 Pendência', obranum:'🏗️ Números da obra', novaobra:'➕ Nova obra', estudos:'📚 Estudo', ideias:'💡 Ideia ou conquista'}; if (EQUIPE) PESSOAIS.forEach(k => delete DEST[k]);
   const obraOpts = sel => { const c = coll('obras'); return opt('', 'Sem obra', sel) + recs('obras').filter(o => o.status !== 'Entregue' || o.id === sel).map(o => opt(o.id, recTitle(o, c), sel)).join(''); };
   const preview = () => {
     const d = forced || P.dest;
@@ -1560,6 +1730,13 @@ function quickCapture(linkId){
       if (!li.length) li.push('Diga números, ex.: "12 câmeras, 6 horas"');
       if (!o) li.push('⚠️ Escolha a obra acima');
     }
+    if (d === 'estoque') {
+      const eo = oid || estoqueObraId(); const mats = recs('materiais').filter(m => m.obra === eo).sort((a, b) => String(a.material).localeCompare(String(b.material), 'pt-BR'));
+      const msel = matSel || (P.mat && P.mat.obra === eo ? P.mat.id : '__new');
+      h += `<select id="q_obra">${obraOpts(eo)}</select><div class="row-btns" style="gap:8px"><select id="q_mt">${['Saída', 'Entrada'].map(o => opt(o, o, P.movTipo)).join('')}</select><input id="q_mq" type="number" inputmode="decimal" step="any" value="${esc(P.movQ ?? 1)}" style="max-width:110px"></div>`;
+      h += `<select id="q_mat">${opt('__new', '＋ Item novo: ' + (P.matNome || 'sem nome'), msel)}${mats.map(m => opt(m.id, `${m.material} (saldo ${saldoOf(m) == null ? '–' : fmtN(saldoOf(m))})`, msel)).join('')}</select>`;
+      li.push('Confira o item e a quantidade antes de salvar');
+    }
     if (d === 'novaobra') h += `<input id="q_nome" value="${esc(novoNome || P.novoNome || '')}" placeholder="Nome da obra">`;
     if (d === 'estudos') { h += `<div class="row-btns" style="gap:8px"><select id="q_tema">${coll('estudos').fields.find(f => f.key === 'tema').options.map(o => opt(o, o, P.tema)).join('')}</select><input id="q_min" type="number" inputmode="numeric" value="${esc(P.minutos ?? 45)}" style="max-width:110px"></div>`; li.push('Minutos ao lado; ajuste se precisar'); }
     if (d === 'ideias') li.push(`Tipo: ${P.tag || 'Ideia'}`);
@@ -1570,7 +1747,7 @@ function quickCapture(linkId){
     ${SR ? `<button class="mic" id="q_mic" data-act="q-mic">🎤 Toque e fale</button>` : `<p class="hint" style="margin:8px 4px">Para ditar, toque no 🎤 do teclado do iPhone.</p>`}
     <button class="btn" data-act="q-fix" style="margin:0 0 8px">✨ Corrigir o texto</button>
     <div id="q_fix" role="status"></div>
-    <div class="chips">${['Pendência: ', 'Material: ', 'Problema: ', '12 câmeras, 6 horas na obra ', 'Entreguei a obra ', ...(EQUIPE ? [] : ['Estudei 45 min de CCNA', 'Conquista: ']), 'Nova obra '].map(t => `<button class="chip" data-act="q-ins" data-v="${esc(t)}">${esc(t.trim().replace(/:$/, ''))}</button>`).join('')}</div>
+    <div class="chips">${['Saída de ', 'Entrada de ', 'Pendência: ', 'Material: ', 'Problema: ', '12 câmeras, 6 horas na obra ', 'Entreguei a obra ', ...(EQUIPE ? [] : ['Estudei 45 min de CCNA', 'Conquista: ']), 'Nova obra '].map(t => `<button class="chip" data-act="q-ins" data-v="${esc(t)}">${esc(t.trim().replace(/:$/, ''))}</button>`).join('')}</div>
     <div class="prev" id="q_prev"></div>
     <details class="card" style="margin-top:12px"><summary>📖 Ensinar uma palavra ao ditado</summary>
       <input class="search" id="q_de" placeholder="O ditado escreve assim" autocapitalize="off" autocorrect="off" style="margin:10px 0 8px"><input class="search" id="q_para" placeholder="O certo é assim" autocorrect="off" style="margin:0 0 8px">
@@ -1581,7 +1758,15 @@ function quickCapture(linkId){
     if (!text && d !== 'obranum') { toast('Fale ou escreva algo'); return false; }
     const oid = getIn('q_obra') || null; if (oid) S.meta.lastObra = oid;
     let msg = 'Salvo';
-    if (d === 'diario') { recs('diario').push({id: uid(), texto: text.replace(/^\s*(pend[eê]ncia|material|problema|retorno|avan[cç]o)\s*[:,-]\s*/i, ''), obra: oid, tipo: getIn('q_tipo'), data: todayStr(), resolvido: false}); const o = recs('obras').find(x => x.id === oid); if (o && o.status === 'Planejada') o.status = 'Em andamento'; msg = 'Salvo no diário' + (o ? ' de ' + o.obra : ''); }
+    if (d === 'estoque') {
+      const q = Number(String(getIn('q_mq')).replace(',', '.')); if (!(q > 0)) { toast('Informe a quantidade'); return false; }
+      const eo = getIn('q_obra') || estoqueObraId(); if (!eo) { toast('Escolha a obra'); return false; }
+      let m = recs('materiais').find(x => x.id === getIn('q_mat'));
+      if (!m) { const nm = (P.matNome || text).trim(); m = {id: uid(), material: nm.charAt(0).toUpperCase() + nm.slice(1), codigo: '', unidade: 'un.', obra: eo, qtd_chegou: 0, qtd_usada: 0, saldo: 0}; const ns = recs('materiais').filter(x => x.obra === eo && /^EST-A\d+$/.test(x.codigo || '')).map(x => Number(x.codigo.slice(5))); m.codigo = 'EST-A' + ((ns.length ? Math.max(...ns) : 0) + 1); recs('materiais').push(m); }
+      const t = getIn('q_mt'); applyMov(m, t, q, {local: P.movLocal || '', obs: text}); S.meta.estoqueObra = eo;
+      msg = `${t === 'Entrada' ? '+' : '−'}${fmtN(q)} ${m.material} · saldo ${fmtN(saldoOf(m))}`;
+    }
+    else if (d === 'diario') { recs('diario').push({id: uid(), texto: text.replace(/^\s*(pend[eê]ncia|material|problema|retorno|avan[cç]o)\s*[:,-]\s*/i, ''), obra: oid, tipo: getIn('q_tipo'), data: todayStr(), resolvido: false}); const o = recs('obras').find(x => x.id === oid); if (o && o.status === 'Planejada') o.status = 'Em andamento'; msg = 'Salvo no diário' + (o ? ' de ' + o.obra : ''); }
     else if (d === 'pendencia') { const nums = recs('pendencias').filter(x => x.obra === oid).map(x => Number(String(x.codigo || '').replace(/\D/g, '')) || 0); const codigo = 'PEN-' + ((nums.length ? Math.max(...nums) : 0) + 1); recs('pendencias').push({id: uid(), pendencia: text.replace(/^\s*pend[eê]ncia\s*[:,-]?\s*/i, ''), situacao: 'Aberta', prioridade: getIn('q_prio'), codigo, obra: oid, data: todayStr()}); const o = recs('obras').find(x => x.id === oid); msg = `Pendência ${codigo} aberta` + (o ? ' em ' + o.obra : ''); }
     else if (d === 'obranum') { const o = recs('obras').find(x => x.id === oid); if (!o) { toast('Escolha a obra'); return false; } for (const k in P.nums) o[k] = k === 'horas' ? (Number(o.horas) || 0) + P.nums.horas : P.nums[k]; if (P.entregue) { o.status = 'Entregue'; o.data = todayStr(); } msg = 'Obra atualizada'; }
     else if (d === 'novaobra') { const nome = (getIn('q_nome') || '').trim(); if (!nome) { toast('Dê um nome à obra'); return false; } const o = {id: uid(), obra: nome, status: 'Em andamento'}; recs('obras').push(o); S.meta.lastObra = o.id; msg = 'Obra criada'; }
@@ -1595,14 +1780,14 @@ function quickCapture(linkId){
   const troque = (ini, bruto) => { const c = corrigir(bruto), novo = ini + c.t, velho = ini + bruto; const mudou = novo.trim() !== velho.trim(); antes = mudou ? velho : null; ta.value = novo; upd(); aviso(c.trocas, mudou); return mudou; };
   const vocLista = () => { $('#q_voc').innerHTML = (S.meta.vocab || []).map((v, i) => `<div class="list-item"><span>${esc(v.de)} → <b>${esc(v.para)}</b></span><button class="iconbtn" data-act="q-forget" data-i="${i}" aria-label="Esquecer ${esc(v.de)}">✕</button></div>`).join(''); };
   const upd = () => { P = parseQuick(ta.value); if (!linkId && !obraSel && !P.obra && S.meta.lastObra && recs('obras').some(o => o.id === S.meta.lastObra)) P.obra = recs('obras').find(o => o.id === S.meta.lastObra); preview(); };
-  ta.addEventListener('input', () => { forced = null; antes = null; aviso([], false); upd(); });
+  ta.addEventListener('input', () => { forced = null; matSel = null; antes = null; aviso([], false); upd(); });
   quickCapture.fix = () => { if (recog) return toast('Termine de falar primeiro'); if (!ta.value.trim()) return toast('Fale ou escreva algo'); if (!troque('', ta.value)) toast('Não achei nada para corrigir'); };
   quickCapture.undo = () => { if (antes == null) return; ta.value = antes; antes = null; aviso([], false); upd(); };
   quickCapture.teach = () => { const de = getIn('q_de').trim(), para = getIn('q_para').trim(); if (!de || !para) return toast('Preencha os dois campos'); S.meta.vocab = (S.meta.vocab || []).filter(v => norm(v.de) !== norm(de)).concat({de, para}); save(); $('#q_de').value = $('#q_para').value = ''; vocLista(); toast('Aprendi: ' + para); };
   quickCapture.forget = i => { S.meta.vocab.splice(i, 1); save(); vocLista(); };
   vocLista();
   $('#sh-body').oninput = null;
-  $('#sh-body').onchange = e => { if (e.target.id === 'q_obra') obraSel = e.target.value; if (e.target.id === 'q_nome') novoNome = e.target.value; };
+  $('#sh-body').onchange = e => { if (e.target.id === 'q_obra') { obraSel = e.target.value; if ((forced || P.dest) === 'estoque') { matSel = null; preview(); } } if (e.target.id === 'q_nome') novoNome = e.target.value; if (e.target.id === 'q_mat') matSel = e.target.value; if (e.target.id === 'q_mt') P.movTipo = e.target.value; if (e.target.id === 'q_mq') P.movQ = Number(e.target.value); };
   quickCapture.setDest = v => { forced = v; preview(); };
   quickCapture.ins = v => { antes = null; aviso([], false); ta.value = (ta.value && !/\s$/.test(ta.value) ? ta.value + ' ' : ta.value) + v; ta.focus(); forced = null; upd(); };
   quickCapture.mic = btn => {
@@ -1706,6 +1891,7 @@ function applyRestore(text){
 // O link e o código ficam só neste aparelho. A planilha manda nos itens que vieram dela; o que foi criado no app não é tocado.
 function syncPkg(pkg){
   const pre = pkg.prefixo, res = {novos:0, mudou:0, saiu:0};
+  if (pre && S.meta.sync) S.meta.sync.pre = pre;
   if (!pre || !pkg.records) throw new Error('resposta sem dados');
   for (const cid in (pkg.criar || {})) if (coll(cid)) for (const r of pkg.criar[cid]) if (!recs(cid).some(x => x.id === r.id)) { recs(cid).push(deepClone(r)); res.novos++; }
   for (const cid in pkg.records) {
@@ -1823,6 +2009,13 @@ document.addEventListener('click', e => {
     case 'open-rec': if (d.c === 'obras' && !d.edit) go('obra', d.r); else recForm(d.c, d.r); break;
     case 'open-prio': go('prio'); break;
     case 'open-obra': go('obra', d.r); break;
+    case 'open-estoque': { const wasOpen = $('#sheet').classList.contains('on'); if (wasOpen) closeSheet(); S.meta.estoqueObra = d.r; save(); go('estoque'); break; }
+    case 'est-obra': S.meta.estoqueObra = d.r; save(); estF = {q: estF.q, chip: 'estoque'}; render(); break;
+    case 'est-chip': estF.chip = d.v; render(); break;
+    case 'mov': e.stopPropagation(); movForm(d.r, d.t); break;
+    case 'est-new': newItemForm(); break;
+    case 'mov-tipo': movForm.setTipo && movForm.setTipo(d.v); break;
+    case 'mov-ok': if (confirm('Confirma que estes movimentos já foram lançados na planilha? Eles deixam de somar no saldo do app.')) { recs('movimentos').filter(x => x.pendente && x.obra === d.r).forEach(x => { x.pendente = false; }); save(); render(); toast('Marcados como lançados'); } break;
     case 'ir-auto': go('auto'); break;
     case 'sync-cfg': ligarPlanilha(); break;
     case 'sync-now': sincronizar(true); break;
@@ -1878,7 +2071,7 @@ document.addEventListener('click', e => {
     case 'reset': if (confirm('Isso apaga tudo que você registrou e volta ao plano inicial. Fez backup antes?') && confirm('Tem certeza?')) { S = seed(); save(); go('painel'); toast('Tudo zerado'); } break;
   }
 });
-document.addEventListener('input', e => { if (e.target.dataset.in === 'search') { filter.q = e.target.value; const pos = e.target.selectionStart; render(); const s = document.querySelector('[data-in=search]'); s.focus(); s.setSelectionRange(pos, pos); } });
+document.addEventListener('input', e => { if (e.target.dataset.in === 'est-search') { estF.q = e.target.value; const pos = e.target.selectionStart; render(); const s = document.querySelector('[data-in=est-search]'); s.focus(); s.setSelectionRange(pos, pos); return; } if (e.target.dataset.in === 'search') { filter.q = e.target.value; const pos = e.target.selectionStart; render(); const s = document.querySelector('[data-in=search]'); s.focus(); s.setSelectionRange(pos, pos); } });
 
 /* ---------- limpeza de avisos dispensados antigos ---------- */
 (() => { const lim = dayNum(todayStr()) - 120; for (const k in S.meta.dismissed) if (dayNum(S.meta.dismissed[k]) < lim) delete S.meta.dismissed[k]; })();
