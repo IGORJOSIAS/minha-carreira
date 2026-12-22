@@ -245,7 +245,7 @@ details.tvw summary{font-size:12px;color:var(--text-2);cursor:pointer;margin-top
    Dados ficam no próprio aparelho (localStorage).
    ========================================================= */
 const KEY = 'carreira.v1';
-const APP_VERSION = '1.15';
+const APP_VERSION = '1.16';
 const SEED_PLANO = false; // false = app vazio (seus dados entram pelo backup)
 
 /* ---------- utilidades ---------- */
@@ -1750,7 +1750,10 @@ document.addEventListener('click', e => {
     case 'ir-auto': go('auto'); break;
     case 'sync-cfg': ligarPlanilha(); break;
     case 'sync-now': sincronizar(true); break;
-    case 'sync-cal': location.href = syncUrl('&f=ics').replace(/^https:/, 'webcal:'); break;
+    case 'sync-cal': openSheet('Datas no Calendário', `<p style="margin:0 4px 10px;font-size:14px">Faça uma vez só. Depois as datas se atualizam sozinhas.</p>
+      <button class="btn primary" data-act="copy" data-v="${esc(syncUrl('&f=ics'))}">1. Copiar o link das datas</button>
+      <ol style="margin:14px 4px;padding-left:20px;font-size:14px;line-height:1.6" start="2"><li>Abra o app Calendário do iPhone.</li><li>Toque em Calendários, embaixo.</li><li>Toque em Adicionar Calendário e em Adicionar Calendário de Assinatura.</li><li>Cole o link e toque em Buscar ou Assinar.</li><li>Toque em Adicionar.</li></ol>
+      <p class="hint" style="margin:0 4px">Não passe esse link para ninguém: ele dá acesso aos dados da obra.</p>`, null); break;
     case 'sync-off': if (confirm('Desligar da planilha? Os dados que já estão no app continuam.')) { delete S.meta.sync; save(); closeSheet(); render(); toast('Desligado'); } break;
     case 'man-guia': abrirGuia(d.g); break;
     case 'man-add': if (!coll('manuais')) { S.collections.push(deepClone(COLL_MAN)); recs('manuais'); save(); } recForm('manuais'); break;
@@ -1763,7 +1766,7 @@ document.addEventListener('click', e => {
     case 'topo-modo': topoModo = d.m; render(); break;
     case 'topo-setor': topoSetor(d.s); break;
     case 'topo-ver': topoObraId = d.r; go('topo'); break;
-    case 'copy': e.stopPropagation(); (navigator.clipboard ? navigator.clipboard.writeText(d.v) : Promise.reject()).then(() => toast('Copiado: ' + d.v), () => toast('Não consegui copiar')); break;
+    case 'copy': e.stopPropagation(); (navigator.clipboard ? navigator.clipboard.writeText(d.v) : Promise.reject()).then(() => toast(/^https:/.test(d.v) ? 'Link copiado' : 'Copiado: ' + d.v), () => toast('Não consegui copiar')); break;
     case 'toggle': { e.stopPropagation(); const r = recs(d.c).find(x => x.id === d.r); r[d.f] = !r[d.f]; save(); render(); if (r[d.f]) { toast('Concluído ✓'); fireNewAlerts(); } break; }
     case 'dup-rec': { const r = recs(d.c).find(x => x.id === d.r); recs(d.c).push(Object.assign(deepClone(r), {id: uid()})); save(); closeSheet(); render(); toast('Duplicado'); break; }
     case 'del-rec': if (confirm('Apagar este item?')) { S.records[d.c] = recs(d.c).filter(x => x.id !== d.r); save(); closeSheet(); if (tab === 'obra' && d.c === 'obras') go('listas', 'obras'); else render(); toast('Apagado'); } break;
