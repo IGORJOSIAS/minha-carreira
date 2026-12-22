@@ -245,7 +245,7 @@ details.tvw summary{font-size:12px;color:var(--text-2);cursor:pointer;margin-top
    Dados ficam no próprio aparelho (localStorage).
    ========================================================= */
 const KEY = 'carreira.v1';
-const APP_VERSION = '1.14';
+const APP_VERSION = '1.15';
 const SEED_PLANO = false; // false = app vazio (seus dados entram pelo backup)
 
 /* ---------- utilidades ---------- */
@@ -315,7 +315,7 @@ function seed(){
     ]},
     {id:'cronograma', name:'Cronograma', icon:'🗓️', title:'atividade', fields:[
       {key:'atividade', label:'Atividade / etapa', type:'text'},
-      {key:'situacao', label:'Situação', type:'choice', options:['Em andamento','A planejar','Concluído','Cancelado']},
+      {key:'situacao', label:'Situação', type:'choice', options:['Não iniciado','Em andamento','A planejar','Aguardando material','Bloqueado','Concluído','Cancelado']},
       {key:'codigo', label:'Código', type:'text'},
       {key:'fim_prev', label:'Fim previsto', type:'date'},
       {key:'avanco', label:'Avanço (%)', type:'number'},
@@ -505,6 +505,7 @@ function migrate(){
     S.meta.schema = 2;
   }
   if (ATHENEE) { mergePkg(ATHENEE); S.meta.athenee = 1; }
+  const cs = fld(coll('cronograma'), 'situacao'); if (cs && cs.options) for (const o of ['Não iniciado','Aguardando material','Bloqueado']) if (!cs.options.includes(o)) cs.options.push(o);
 }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
 
@@ -1160,7 +1161,7 @@ function renderMais(){
   const lb = S.meta.lastBackup ? new Date(S.meta.lastBackup).toLocaleString('pt-BR', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) : 'nunca';
   const total = S.collections.reduce((a, c) => a + recs(c.id).length, 0);
   const sa = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-  return `<div class="section-title">Backup</div><div class="card">
+  return cartaoSync() + `<div class="section-title">Backup</div><div class="card">
     <div class="list-item"><span>Último backup</span><span class="muted">${esc(lb)}</span></div>
     <div class="list-item"><span>Itens guardados</span><span class="muted">${total}</span></div>
     <button class="btn primary" data-act="backup" style="margin-top:8px">Fazer backup agora</button>
@@ -1180,7 +1181,7 @@ function renderMais(){
   <div class="section-title">Zona de cuidado</div><div class="card">
     <button class="btn danger" data-act="reset">Apagar tudo e voltar ao plano inicial</button>
   </div>
-  <p class="hint" style="text-align:center;margin-top:18px">Carreira ${APP_VERSION} · seus dados ficam só neste aparelho</p>`;
+  <p class="hint" style="text-align:center;margin-top:18px">Carreira ${APP_VERSION} · ${S.meta.sync ? 'ligado à sua planilha' : 'seus dados ficam só neste aparelho'}</p>`;
 }
 
 /* ---------- folha (formulários) ---------- */
@@ -1591,7 +1592,7 @@ async function shareFile(name, text, mime){
 }
 async function doBackup(){
   const name = `carreira-backup-${todayStr()}.json`;
-  const ok = await shareFile(name, JSON.stringify(S, null, 1), 'application/json');
+  const ok = await shareFile(name, JSON.stringify(semLigacao(), null, 1), 'application/json');
   if (ok) { S.meta.lastBackup = Date.now(); save(); toast('Backup gerado'); render(); }
 }
 let restoreMsg = null;
@@ -1600,6 +1601,11 @@ function doRestore(){ const inp = $('#restore-file'); inp.value = ''; restoreSta
 function applyRestore(text){
   let d;
   try { d = JSON.parse(String(text).replace(/^\uFEFF/, '')); } catch(e) { restoreStatus('Esse arquivo não é um backup do app (não consegui ler o conteúdo).', 'bad'); return; }
+  if (d && d.kind === 'sync') {
+    try { const n = syncPkg(d); save(); restoreStatus(`✅ Obra atualizada: ${n.novos} itens novos, ${n.mudou} atualizados e ${n.saiu} trocados.`, 'good'); toast('Obra atualizada'); }
+    catch(e) { restoreStatus('Não consegui atualizar: ' + (e && e.message || e), 'bad'); }
+    render(); return;
+  }
   if (d && d.kind === 'merge') {
     const n = mergePkg(d); save();
     let ok = false; try { const g = JSON.parse(localStorage.getItem(KEY)); ok = Object.keys(d.records || {}).every(k => (g.records[k] || []).length >= d.records[k].length); } catch(e) {}
@@ -1608,7 +1614,7 @@ function applyRestore(text){
   }
   if (!d || !d.collections || !d.records) { restoreStatus('Esse arquivo não parece um backup do app.', 'bad'); return; }
   if (!confirm('Substituir os dados deste aparelho pelo backup de ' + (d.meta && d.meta.updated ? new Date(d.meta.updated).toLocaleString('pt-BR') : 'arquivo') + '?')) { restoreStatus('Cancelado. Nada mudou.', ''); return; }
-  S = d; S.meta = Object.assign({dismissed:{}, fired:{}}, S.meta); save(); restoreStatus('✅ Backup restaurado.', 'good'); toast('Backup restaurado'); render();
+  const lig = S.meta.sync; S = d; S.meta = Object.assign({dismissed:{}, fired:{}}, S.meta); if (lig) S.meta.sync = lig; migrate(); save(); restoreStatus('✅ Backup restaurado.', 'good'); toast('Backup restaurado'); render();
 }
 // O campo de arquivo fica fixo na página: no iPhone, um campo criado na hora pode ser descartado antes de avisar que o arquivo foi escolhido.
 (() => {
@@ -1623,6 +1629,81 @@ function applyRestore(text){
   inp.addEventListener('change', pega); inp.addEventListener('input', pega);
   inp.addEventListener('cancel', () => restoreStatus('Nenhum arquivo escolhido.', ''));
 })();
+/* ---------- ligação com a planilha (Google Apps Script do próprio usuário) ---------- */
+// O link e o código ficam só neste aparelho. A planilha manda nos itens que vieram dela; o que foi criado no app não é tocado.
+function syncPkg(pkg){
+  const pre = pkg.prefixo, res = {novos:0, mudou:0, saiu:0};
+  if (!pre || !pkg.records) throw new Error('resposta sem dados');
+  for (const cid in (pkg.criar || {})) if (coll(cid)) for (const r of pkg.criar[cid]) if (!recs(cid).some(x => x.id === r.id)) { recs(cid).push(deepClone(r)); res.novos++; }
+  for (const cid in pkg.records) {
+    const vem = pkg.records[cid]; if (!coll(cid) || !Array.isArray(vem)) continue;
+    const mapa = new Map(recs(cid).map(r => [r.id, r]));
+    for (const r of vem) {
+      const ex = mapa.get(r.id);
+      if (!ex) { recs(cid).push(deepClone(r)); res.novos++; continue; }
+      let m = false; for (const k in r) if ((ex[k] ?? null) !== (r[k] ?? null)) { if (r[k] == null) delete ex[k]; else ex[k] = r[k]; m = true; }
+      if (m) res.mudou++;
+    }
+    // Só tira do app o que saiu da planilha, e nunca quando a lista chega vazia.
+    if ((pkg.substitui || []).includes(cid) && (vem.length || cid === 'agenda')) {
+      const tem = new Set(vem.map(r => r.id)), antes = recs(cid).length;
+      const fica = new Map(recs(cid).filter(r => !String(r.id).startsWith(pre) || tem.has(r.id)).map(r => [r.id, r])); res.saiu += antes - fica.size;
+      // Segue a ordem da planilha.
+      S.records[cid] = [...fica.values()].filter(r => !tem.has(r.id)).concat(vem.map(r => fica.get(r.id)));
+    }
+  }
+  return res;
+}
+let syncRodando = false;
+const syncUrl = (extra) => { const y = S.meta.sync; return y.url + '?k=' + encodeURIComponent(y.k) + (extra || ''); };
+const semLigacao = () => { const c = Object.assign({}, S, {meta: Object.assign({}, S.meta)}); delete c.meta.sync; return c; };
+const resumoTxt = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36) + s.length; };
+async function sincronizar(manual){
+  const y = S.meta.sync; if (!y || !y.url || syncRodando) return;
+  if (!manual && y.tent && Date.now() - y.tent < 5 * 60000) return;
+  if (!manual && navigator.onLine === false) return;
+  syncRodando = true; y.tent = Date.now(); if (manual) toast('Buscando na planilha...');
+  try {
+    const r = await fetch(syncUrl(), {redirect:'follow', cache:'no-store'}); const txt = await r.text();
+    let d; try { d = JSON.parse(txt); } catch(_) { throw new Error('o Google não respondeu com os dados. Confira o link e se o acesso está como "Qualquer pessoa"'); }
+    if (!d.ok) throw new Error(d.erro === 'codigo' ? 'código de ligação errado' : d.erro);
+    const n = syncPkg(d); y.ok = Date.now(); y.nome = d.nome; y.err = null; y.res = n; save();
+    if (manual || n.novos + n.mudou + n.saiu) toast(n.novos + n.mudou + n.saiu ? `Planilha: ${n.novos} novos, ${n.mudou} atualizados` : 'Tudo já estava em dia');
+    const corpo = JSON.stringify(semLigacao()), marca = resumoTxt(JSON.stringify([S.records, S.collections]));
+    if (marca !== y.marca) {
+      const e = await fetch(syncUrl(), {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: corpo}); const j = JSON.parse(await e.text());
+      if (j.ok) { y.marca = marca; y.env = Date.now(); S.meta.lastBackup = Date.now(); } else throw new Error('recebi os dados, mas a cópia no Drive falhou: ' + j.erro);
+    }
+  } catch(e) { y.err = String(e && e.message || e); if (manual) toast('Não consegui atualizar'); }
+  syncRodando = false; save();
+  const lendo = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+  if (!$('#sheet').classList.contains('on') && !lendo) { render(); fireNewAlerts(); }
+}
+function ligarPlanilha(){
+  const y = S.meta.sync || {};
+  openSheet('Ligar à planilha', `<p class="hint" style="margin:0 4px 12px">Cole aqui o link do app da Web criado no Google e o código de ligação, que está no começo do arquivo de código.</p>
+    <div class="field"><label for="sy_url">Link do app da Web</label><input id="sy_url" type="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(y.url || '')}"></div>
+    <div class="field"><label for="sy_k">Código de ligação</label><input id="sy_k" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(y.k || '')}"></div>
+    ${y.url ? '<button class="btn danger" data-act="sync-off">Desligar da planilha</button>' : ''}`, () => {
+    const m = /https:\/\/script\.google\.com\/[^\s?#]*\/exec/.exec(getIn('sy_url').trim()), k = getIn('sy_k').trim().replace(/^['"]|['"];?$/g, '');
+    if (!m) { toast('O link precisa ser do script.google.com e terminar em /exec'); return false; }
+    if (k.length < 12) { toast('Cole o código de ligação completo'); return false; }
+    S.meta.sync = {url: m[0], k}; save(); setTimeout(() => sincronizar(true), 350);
+  }, 'Ligar');
+}
+function cartaoSync(){
+  const y = S.meta.sync, hora = t => new Date(t).toLocaleString('pt-BR', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
+  if (!y || !y.url) return `<div class="section-title">Planilha da obra</div><div class="card"><p style="margin:0 0 8px;font-size:14px">Ligue o app à planilha para ele se atualizar sozinho sempre que você abrir.</p><button class="btn primary" data-act="sync-cfg">🔗 Ligar à planilha</button></div>`;
+  return `<div class="section-title">Planilha da obra</div><div class="card">
+    <div class="list-item"><span>${esc(y.nome || 'Planilha')}</span><span class="muted">${y.ok ? 'atualizado ' + esc(hora(y.ok)) : 'ainda não atualizou'}</span></div>
+    <div class="list-item"><span>Cópia no Drive</span><span class="muted">${y.env ? esc(hora(y.env)) : 'ainda não'}</span></div>
+    ${y.err ? `<div class="rstatus bad" role="status">Última tentativa falhou: ${esc(y.err)}.</div>` : ''}
+    <button class="btn primary" data-act="sync-now" style="margin-top:8px">Atualizar agora</button>
+    <button class="btn" data-act="sync-cal">📅 Assinar as datas da obra no Calendário</button>
+    <button class="btn" data-act="sync-cfg">Trocar o link ou desligar</button>
+    <p class="hint" style="margin:10px 2px 0">O app se atualiza sozinho ao abrir. O que veio da planilha deve ser mudado na planilha; o que você criou no app fica como está.</p>
+  </div>`;
+}
 function icsEscape(s){ return String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n'); }
 function doIcs(){
   const c = coll('agenda'); if (!c) return toast('A lista Datas não existe');
@@ -1667,6 +1748,10 @@ document.addEventListener('click', e => {
     case 'open-rec': if (d.c === 'obras' && !d.edit) go('obra', d.r); else recForm(d.c, d.r); break;
     case 'open-obra': go('obra', d.r); break;
     case 'ir-auto': go('auto'); break;
+    case 'sync-cfg': ligarPlanilha(); break;
+    case 'sync-now': sincronizar(true); break;
+    case 'sync-cal': location.href = syncUrl('&f=ics').replace(/^https:/, 'webcal:'); break;
+    case 'sync-off': if (confirm('Desligar da planilha? Os dados que já estão no app continuam.')) { delete S.meta.sync; save(); closeSheet(); render(); toast('Desligado'); } break;
     case 'man-guia': abrirGuia(d.g); break;
     case 'man-add': if (!coll('manuais')) { S.collections.push(deepClone(COLL_MAN)); recs('manuais'); save(); } recForm('manuais'); break;
     case 'q-fix': quickCapture.fix(); break;
@@ -1725,6 +1810,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 migrate();
 save();
 render();
+sincronizar();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sincronizar(); });
 </script>
 </body>
 </html>
