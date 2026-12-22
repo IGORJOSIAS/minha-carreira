@@ -245,7 +245,7 @@ details.tvw summary{font-size:12px;color:var(--text-2);cursor:pointer;margin-top
    Dados ficam no próprio aparelho (localStorage).
    ========================================================= */
 const KEY = 'carreira.v1';
-const APP_VERSION = '1.10';
+const APP_VERSION = '1.11';
 const SEED_PLANO = false; // false = app vazio (seus dados entram pelo backup)
 
 /* ---------- utilidades ---------- */
@@ -814,6 +814,10 @@ const MANUAIS = [
   ['Control iD', 'iDFace Max (IDMax): guia rápido', 'https://controlid.com.br/userguide/idface-max-userguide.pdf', 'Fixação, ligação e SecBox (MAE). SecBox feita antes de julho de 2024 não serve no Max.'],
   ['Control iD', 'iDFace: guia rápido', CI + 'userguide/idface.pdf', 'Ligação do SecBox (MAE), fechadura e fonte'],
   ['Control iD', 'SecBox: configuração no iDFace', CI + 'docs/idface-pt/acesso/acesso/', 'Tempo de abertura e sensor de porta'],
+  ['Control iD', 'iDSecure: primeiros passos', CI + 'docs/idsecure-pt/primeiros_passos/', 'Versão instalada no computador. Ordem de cadastro e monitoramento.'],
+  ['Control iD', 'iDSecure: dispositivos e regras de acesso', CI + 'docs/idsecure-pt/acesso/', 'Versão instalada no computador'],
+  ['Control iD', 'iDSecure Cloud: dispositivos', 'https://idsecure.com.br/site/pt/acesso/dispositivos.html', 'Versão em nuvem. Cadastrar facial, TAG e outros.'],
+  ['Control iD', 'iDSecure Cloud: regras de acesso', 'https://idsecure.com.br/site/pt/acesso/regrasacesso.html', 'Versão em nuvem'],
   ['Control iD', 'iDUHF (TAG): guia rápido', CI + 'userguide/iduhf.pdf', 'Pinos e esquemas de ligação'],
   ['Control iD', 'iDUHF Lite (TAG): guia rápido', CI + 'userguide/iduhf-lite.pdf', 'Pinos e esquemas de ligação'],
   ['Control iD', 'iDUHF e Lite: resolver problemas', CI + 'userguide/iDUHF-e-iDUHF-Lite-Guia-rapido-para-resolucao-de-problemas-comuns.pdf', 'Defeitos comuns'],
@@ -1422,7 +1426,7 @@ function parseQuick(text){
 // Cada linha: como o ditado costuma escrever → como deve ficar. Sem "lookbehind", que iPhones antigos não entendem.
 const VOCAB = [
   ['intel ?br[aá][sz]|inteubr[aá]s|entelbr[aá]s', 'Intelbras'], ['controle? ?id|controle? aidi|control ide', 'Control iD'],
-  ['(?:id|ide|aidi|i d) ?face m[aá]x', 'iDFace Max'], ['(?:id|ide|aidi|i d) ?face', 'iDFace'], ['(?:s[eé]c|sek|cec|seque|sexy) ?boxe?', 'SecBox'],
+  ['(?:id|ide|aidi|i d) ?face m[aá]x', 'iDFace Max'], ['(?:id|ide|aidi|i d) ?face', 'iDFace'], ['(?:id|ide|aidi|i d) ?(?:secure|sec[uú]re|sequer|si?ki[uú]r)', 'iDSecure'], ['(?:s[eé]c|sek|cec|seque|sexy) ?boxe?', 'SecBox'],
   ['m[iy][ck]ro ?ti(?:k|c|ck|que)|mikrotik', 'MikroTik'], ['(?:hi[ck]|hick|hique|hike|hiki|rick|rike|rack|rac|reck) ?vision', 'Hikvision'],
   ['eletro ?[ií]m[aã]s|eletro ?irm[aã]s', 'eletroímãs'], ['eletro ?[ií]m[aã]|eletro ?irm[aã]', 'eletroímã'],
   ['no ?breaks', 'nobreaks'], ['no ?(?:break|brake|breque)', 'nobreak'], ['swich|switche|sui(?:tch|tche|che|ch)', 'switch'],
