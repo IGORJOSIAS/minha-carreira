@@ -44,7 +44,7 @@ header.top .sub{font-size:13px;color:var(--text-2);font-weight:400;display:block
 .iconbtn.primary{background:var(--accent);color:var(--accent-ink)}
 main{padding:4px 16px 24px;max-width:720px;margin:0 auto}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-nav.tabs button,nav.tabs a{flex:1 1 0;min-width:0;text-decoration:none;border:0;background:none;padding:8px 0 6px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:clamp(7.6px,2.42vw,11px);letter-spacing:-.01em;line-height:normal;color:var(--text-2);cursor:pointer}
+nav.tabs button,nav.tabs a{flex:1 1 auto;min-width:0;text-decoration:none;border:0;background:none;padding:8px 0 6px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:clamp(7.6px,2.42vw,11px);letter-spacing:-.01em;line-height:normal;color:var(--text-2);cursor:pointer}
 nav.tabs button .ic,nav.tabs a .ic{font-size:22px;line-height:1;filter:grayscale(1);opacity:.7}
 nav.tabs button.on{color:var(--accent)}
 nav.tabs button.on .ic{filter:none;opacity:1}
@@ -159,6 +159,13 @@ svg.chart text.vlabel{fill:var(--text);font-size:11px;font-weight:600}
 .rec .chk.on{background:var(--good);border-color:var(--good)}
 .rec .body{flex:1;min-width:0}
 .rec .t{font-weight:550;font-size:15px}
+.mt{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:9px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left;font-size:15px;line-height:1.3;cursor:pointer}
+.mt:first-child{border-top:0}
+.mt .chk{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--text-3);display:flex;align-items:center;justify-content:center;font-size:14px;color:#fff}
+.mt.on .chk{background:var(--good);border-color:var(--good)}
+.mt .t{flex:1;min-width:0;overflow-wrap:anywhere}
+.mt.on .t{text-decoration:line-through;color:var(--text-2)}
+.mt .muted{white-space:nowrap}
 .rec.done .t{text-decoration:line-through;color:var(--text-2)}
 .rec .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .pill{font-size:12px;background:var(--surface-2);border-radius:999px;padding:3px 9px;color:var(--text-2);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
@@ -248,6 +255,7 @@ details.tvw summary{font-size:12px;color:var(--text-2);cursor:pointer;margin-top
 <nav class="tabs" id="tabs">
   <button data-tab="painel"><span class="ic">📊</span>Painel</button>
   <button data-tab="listas"><span class="ic">🗂️</span>Listas</button>
+  <button data-tab="metasobra" id="tab-metasobra"><span class="ic">🎯</span>Metas</button>
   <button data-tab="topo"><span class="ic">🌐</span>Topologia</button>
   <button data-act="quick" class="qbtn" aria-label="Registro rápido"><span class="qic">🎤</span>Registrar</button>
   <button data-tab="estoque"><span class="ic">📦</span>Estoque</button>
@@ -282,7 +290,7 @@ const COLL_ADM = {id:'administrativas', name:'Pendências administrativas', icon
   {key:'ref', label:'Referência', type:'text'},
   {key:'obra', label:'Obra', type:'link', target:'obras'}
 ]};
-const APP_VERSION = '1.25';
+const APP_VERSION = '1.26';
 const SEED_PLANO = false; // false = app vazio (seus dados entram pelo backup)
 
 /* ---------- utilidades ---------- */
@@ -728,6 +736,7 @@ function lineChart(items, baseN, wid){
 /* ---------- navegação ---------- */
 let tab = 'painel', view = null, editPainel = false, filter = {q:'', chip:null, link:null};
 function go(t, v){ tab = t; view = v || null; filter = {q:'', chip:null, link:null}; editPainel = false; render(); window.scrollTo(0, 0); }
+if (EQUIPE) $('#tab-metasobra').remove(); // as metas da obra são só do responsável
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (b) go(b.dataset.tab); });
 
 function header(title, sub, actions){
@@ -739,6 +748,7 @@ function render(){
   const m = $('#main');
   if (tab === 'painel') m.innerHTML = renderPainel();
   else if (tab === 'obra') m.innerHTML = renderObra(view);
+  else if (tab === 'metasobra') m.innerHTML = renderMetasObra();
   else if (tab === 'prio') m.innerHTML = renderPrio();
   else if (tab === 'topo') m.innerHTML = renderTopo();
   else if (tab === 'listas') m.innerHTML = view ? renderLista(view) : renderListas();
@@ -857,7 +867,7 @@ function renderLista(cId){
 function prioridades(){
   const P = {atrasado:[], hoje:[], parado:[], perto:[], alta:[]}, H = dayNum(todayStr()), varias = recs('obras').filter(o => o.status !== 'Entregue').length > 1;
   const entregue = new Set(recs('obras').filter(o => o.status === 'Entregue').map(o => o.id));
-  const vivos = id => coll(id) ? recs(id).filter(r => !isDone(r.situacao) && !entregue.has(r.obra)) : [];
+  const vivos = id => coll(id) ? recs(id).filter(r => !isDone(r.situacao) && !entregue.has(r.obra) && !(id === 'cronograma' && ticadas()[r.id])) : [];
   const dias = n => n + (n === 1 ? ' dia' : ' dias');
   const por = (g, c, r, txt, n) => P[g].push({c, r, txt, n, alta: r.prioridade === 'Alta' || /^PRIORIDADE/.test(r.atividade || '') ? 0 : 1, info: [r.codigo, r.quem || r.responsavel, varias ? nomeObra(r.obra) : ''].filter(Boolean).join(' · ')});
   for (const r of vivos('cronograma')) {
@@ -889,6 +899,46 @@ function renderPrio(){
 function cartaoPrio(){
   const P = prioridades(), n = PRIO_G.slice(0, 4).filter(g => P[g[0]].length), t = [...P.atrasado, ...P.hoje].slice(0, 3);
   return `<div class="card span2" data-act="open-prio"><h3>🔥 Prioridades <span class="muted">ver todas ›</span></h3><div style="display:flex;flex-wrap:wrap;gap:6px">${n.length ? n.map(([g, nome, cor]) => `<span class="badge ${cor}">${nome.replace(/^\S+ /, '')}: ${P[g].length}</span>`).join('') : '<span class="muted">Nada atrasado e nada urgente agora.</span>'}</div>${t.map(x => `<div style="margin-top:8px;font-size:14px">${x.txt.startsWith('Atrasado') || x.txt.startsWith('Era') ? '⏰' : '🔥'} ${esc(recTitle(x.r, coll(x.c)))}</div>`).join('')}</div>`;
+}
+
+/* ---------- metas da obra: o cronograma em forma de lista para ticar ---------- */
+// O tique fica em S.meta.ticadas, à parte do cronograma, porque a planilha reescreve a situação a cada atualização.
+// Quando a planilha marca a etapa como concluída, o tique deixa de ser necessário e sai (ver syncPkg).
+const ticadas = () => S.meta.ticadas || (S.meta.ticadas = {});
+const cancelada = r => /^(Cancelad|Não se aplica)/.test(r.situacao || '');
+function renderMetasObra(){
+  const y = S.meta.sync, todas = coll('cronograma') ? recs('cronograma').filter(r => !cancelada(r)) : [];
+  const obras = recs('obras').filter(o => o.status !== 'Entregue' && todas.some(r => r.obra === o.id));
+  const ob = obras.find(o => o.id === S.meta.metasObra) || obras[0];
+  header('Metas da obra', ob ? ob.obra : '', y && y.url ? '<button class="iconbtn" data-act="sync-now">Atualizar</button>' : '');
+  if (!ob) return '<div class="empty">As metas vêm do cronograma da obra. Ligue o app à planilha em ⚙️ Mais para elas aparecerem aqui.</div>';
+  const rs = todas.filter(r => r.obra === ob.id), tic = ticadas(), H = dayNum(todayStr());
+  const ok = r => isDone(r.situacao) || !!tic[r.id], feitas = rs.filter(ok).length, pct = Math.floor(100 * feitas / rs.length);
+  const linha = r => { const f = r.fim_prev || r.ini_prev, on = ok(r), n = f ? dayNum(f) - H : null;
+    return `<button class="mt ${on ? 'on' : ''}" role="checkbox" aria-checked="${on}" data-act="meta-tic" data-r="${esc(r.id)}"><span class="chk">${on ? '✓' : ''}</span><span class="t">${esc(recTitle(r, coll('cronograma')))}</span>${!on && f ? `<span class="${n < 0 ? 'badge bad' : 'muted'}">${n === 0 ? 'hoje' : esc(fmtD(f).slice(0, -3))}</span>` : ''}</button>`; };
+  // Semana de segunda a domingo. O que já começou e ainda está no prazo conta na semana atual.
+  const seg = n => n - (n + 3) % 7, atual = seg(H), dm = n => { const d = new Date(n * 86400000); return d.getUTCDate() + '/' + MES[d.getUTCMonth()]; };
+  const grupos = new Map(), feito = [];
+  for (const r of rs) {
+    if (isDone(r.situacao)) { feito.push(r); continue; }
+    const i = r.ini_prev || r.fim_prev, f = r.fim_prev || r.ini_prev;
+    const k = !i ? Infinity : dayNum(f) < H ? -Infinity : Math.max(atual, seg(dayNum(i)));
+    if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(r);
+  }
+  const nome = k => k === Infinity ? 'Sem data' : k === -Infinity ? '⏰ Atrasadas' : k === atual ? '🔥 Esta semana' : dm(k) + ' a ' + dm(k + 6);
+  let h = obras.length > 1 ? `<div class="chips">${obras.map(o => `<button class="chip ${o.id === ob.id ? 'on' : ''}" data-act="meta-obra" data-r="${esc(o.id)}">${esc(o.obra)}</button>`).join('')}</div>` : '';
+  h += `<div class="card kpi"><div class="v">${pct}%</div><div class="l">${feitas} de ${rs.length} feitas · ${rs.length - feitas === 1 ? 'falta 1' : 'faltam ' + (rs.length - feitas)}</div><div class="track" style="margin-top:10px"><div class="fill" style="width:${pct}%;background:var(--good)"></div></div></div>`;
+  const so = rs.filter(r => tic[r.id] && !isDone(r.situacao)).length;
+  if (so) h += `<p class="hint" style="margin:10px 4px 0">${so === 1 ? '1 ticada só aqui no app, falta lançar' : so + ' ticadas só aqui no app, falta lançar'} na planilha.</p>`;
+  for (const k of [...grupos.keys()].sort((a, b) => a < b ? -1 : 1)) { const g = grupos.get(k); h += `<div class="section-title">${nome(k)} · ${g.filter(ok).length} de ${g.length}</div><div class="card">${g.map(linha).join('')}</div>`; }
+  if (feito.length) h += `<div class="section-title">✅ Já matamos · ${feito.length}</div><div class="card">${feito.map(linha).join('')}</div>`;
+  return h;
+}
+function ticarMeta(id){
+  const r = recs('cronograma').find(x => x.id === id), t = ticadas(); if (!r) return;
+  if (isDone(r.situacao)) { toast('Já está concluída no cronograma'); return; }
+  if (t[id]) delete t[id]; else t[id] = todayStr();
+  save(); render(); if (t[id]) toast('Feito ✓');
 }
 
 /* ---------- busca geral ---------- */
@@ -1921,6 +1971,7 @@ function syncPkg(pkg){
       S.records[cid] = [...fica.values()].filter(r => !tem.has(r.id)).concat(vem.map(r => fica.get(r.id)));
     }
   }
+  const t = ticadas(); for (const id in t) { const r = recs('cronograma').find(x => x.id === id); if (!r || isDone(r.situacao)) delete t[id]; }
   return res;
 }
 let syncRodando = false;
@@ -1938,7 +1989,7 @@ async function sincronizar(manual){
     if (!d.ok) throw new Error(d.erro === 'codigo' ? 'código de ligação errado' : d.erro);
     const n = syncPkg(d); y.ok = Date.now(); y.nome = d.nome; y.err = null; y.res = n; save();
     if (manual || n.novos + n.mudou + n.saiu) toast(n.novos + n.mudou + n.saiu ? `Planilha: ${n.novos} novos, ${n.mudou} atualizados` : 'Tudo já estava em dia');
-    const corpo = JSON.stringify(semLigacao()), marca = resumoTxt(JSON.stringify([S.records, S.collections]));
+    const corpo = JSON.stringify(semLigacao()), marca = resumoTxt(JSON.stringify([S.records, S.collections, ticadas()]));
     if (!y.soLer && marca !== y.marca) {
       const e = await fetch(syncUrl(), {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: corpo}); const j = JSON.parse(await e.text());
       if (j.ok) { y.marca = marca; y.env = Date.now(); S.meta.lastBackup = Date.now(); } else throw new Error('recebi os dados, mas a cópia no Drive falhou: ' + j.erro);
@@ -2018,6 +2069,8 @@ document.addEventListener('click', e => {
     case 'new-rec': recForm(d.c); break;
     case 'open-rec': if (d.c === 'obras' && !d.edit) go('obra', d.r); else recForm(d.c, d.r); break;
     case 'open-prio': go('prio'); break;
+    case 'meta-tic': ticarMeta(d.r); break;
+    case 'meta-obra': S.meta.metasObra = d.r; save(); render(); break;
     case 'open-obra': go('obra', d.r); break;
     case 'man-guardar': el.disabled = true; guardarTodos(); break;
     case 'open-estoque': { const wasOpen = $('#sheet').classList.contains('on'); if (wasOpen) closeSheet(); S.meta.estoqueObra = d.r; save(); go('estoque'); break; }
