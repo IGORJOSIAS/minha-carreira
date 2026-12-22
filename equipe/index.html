@@ -282,7 +282,7 @@ const COLL_ADM = {id:'administrativas', name:'Pendências administrativas', icon
   {key:'ref', label:'Referência', type:'text'},
   {key:'obra', label:'Obra', type:'link', target:'obras'}
 ]};
-const APP_VERSION = '1.21';
+const APP_VERSION = '1.22';
 const SEED_PLANO = false; // false = app vazio (seus dados entram pelo backup)
 
 /* ---------- utilidades ---------- */
@@ -916,6 +916,13 @@ const COLL_MAN = {id:'manuais', name:'Meus manuais', icon:'📖', title:'titulo'
   {key:'titulo', label:'Equipamento ou manual', type:'text'}, {key:'marca', label:'Marca', type:'text'}, {key:'link', label:'Link (Drive ou site)', type:'text'}, {key:'nota', label:'Observação', type:'text'}]};
 const PP = 'https://media.ppa.com.br/files/';
 const IB = 'https://backend.intelbras.com/sites/default/files/', CI = 'https://www.controlid.com.br/', SWI = 'https://manuais-switches.intelbras.com.br/pt-BR/switches/switchNG/';
+// Cópias dos PDFs guardadas no próprio app (pasta manuais/), para abrir sem internet.
+const PDF_LOCAL = {"https://backend.intelbras.com/sites/default/files/2026-04/Manual_VIPC_1230_BD_G2_02-26_site%20v7.pdf":"manuais/intelbras/manual-vipc-1230-bd-g2-02-26-site-v7.pdf","https://backend.intelbras.com/sites/default/files/2021-06/Manual_MIP1000_portugues_01-21_site.pdf":"manuais/intelbras/manual-mip1000-portugues-01-21-site.pdf","https://backend.intelbras.com/sites/default/files/2026-09/Manual_MIP1000_IP_03-26_site_1.pdf":"manuais/intelbras/manual-mip1000-ip-03-26-site-1.pdf","https://backend.intelbras.com/sites/default/files/2025-10/Ficha%20T%C3%A9cnica%20TPI%20V2%202.pdf":"manuais/intelbras/ficha-tecnica-tpi-v2-2.pdf","https://backend.intelbras.com/sites/default/files/integration/como_instalar_o_terminal_programador_intelbras_tpi.pdf":"manuais/intelbras/como-instalar-o-terminal-programador-intelbras-tpi.pdf","https://backend.intelbras.com/sites/default/files/2026-09/Guia_FE20280_05-26_site%20%283%29.pdf":"manuais/intelbras/guia-fe20280-05-26-site-3-.pdf","https://backend.intelbras.com/sites/default/files/2026-06/Guia_FE%2020150_02-26_site_0.pdf":"manuais/intelbras/guia-fe-20150-02-26-site-0.pdf","https://backend.intelbras.com/sites/default/files/2024-08/Guia_FE_10300_02-24_site.pdf":"manuais/intelbras/guia-fe-10300-02-24-site.pdf","https://backend.intelbras.com/sites/default/files/2022-12/Guia_BT_4000_bilingue_01-22_site.pdf":"manuais/intelbras/guia-bt-4000-bilingue-01-22-site.pdf","https://backend.intelbras.com/sites/default/files/2026-01/Manual_ATTIV_600VA_700VA_01-26_site.pdf":"manuais/intelbras/manual-attiv-600va-700va-01-26-site.pdf","https://backend.intelbras.com/sites/default/files/2026-03/Manual_EPE_2003_2005_2008_01-26_site_atualizado%201.pdf":"manuais/intelbras/manual-epe-2003-2005-2008-01-26-site-atualizado-1.pdf","https://backend.intelbras.com/sites/default/files/integration/manual_kfsd_1120a_kfsd_1120b_01-14_site_1.pdf":"manuais/intelbras/manual-kfsd-1120a-kfsd-1120b-01-14-site-1.pdf","https://backend.intelbras.com/sites/default/files/2025-06/Datasheet%20%28ficha%20t%C3%A9cnica%29%20-%20KFM%20112%2C%20KFS%201120%2C%20KFSD%201120%20A%2C%20KFSD%201120%20B%2C%20KGM%201105%2C%20KGS%201120%2C%20KGSD%201120%20A%20e%20KGSD%201120%20B_%20V2_3.pdf":"manuais/intelbras/datasheet-ficha-tecnica-kfm-112-kfs-1120-kfsd-1120-a-kfsd-1120-b-kgm-1105-kgs-1120-kgsd-1120-a-e-kgsd-1120-b-v2-3.pdf","https://backend.intelbras.com/sites/default/files/2025-04/manual-defense-3.2_0.pdf":"manuais/intelbras/manual-defense-3.2-0.pdf","https://backend.intelbras.com/sites/default/files/2025-02/Manual_Defense_Lite_01-25_site%202.pdf":"manuais/intelbras/manual-defense-lite-01-25-site-2.pdf","https://backend.intelbras.com/sites/default/files/2026-09/Manual_LE_170_01-26_site_0.pdf":"manuais/intelbras/manual-le-170-01-26-site-0.pdf","https://backend.intelbras.com/sites/default/files/2019-03/Manual_LE_150_EP_portugues_01-19_site.pdf":"manuais/intelbras/manual-le-150-ep-portugues-01-19-site.pdf","https://backend.intelbras.com/sites/default/files/2026-01/Manual_SS_3710_UHF_01-26_site_0.pdf":"manuais/intelbras/manual-ss-3710-uhf-01-26-site-0.pdf","https://backend.intelbras.com/sites/default/files/2019-04/Manual_TH_3020_UHF.pdf":"manuais/intelbras/manual-th-3020-uhf.pdf","https://backend.intelbras.com/sites/default/files/2026-12/Manual_NVD_1404_1408_02-26_site_0.pdf":"manuais/intelbras/manual-nvd-1404-1408-02-26-site-0.pdf","https://backend.intelbras.com/sites/default/files/2025-07/Manual_EF_1203_01-25_site.pdf":"manuais/intelbras/manual-ef-1203-01-25-site.pdf","https://backend.intelbras.com/sites/default/files/2025-07/Guia_bula_WOM_5A_01-25_site.pdf":"manuais/intelbras/guia-bula-wom-5a-01-25-site.pdf","https://backend.intelbras.com/sites/default/files/2026-11/Manual_Kit_WOM_5A%2B_01-26%204.pdf":"manuais/intelbras/manual-kit-wom-5a-01-26-4.pdf","https://backend.intelbras.com/sites/default/files/2026-02/Manual_APC_5A_01-26_site.pdf":"manuais/intelbras/manual-apc-5a-01-26-site.pdf","https://backend.intelbras.com/sites/default/files/2022-10/Manua_AP_1350_ACS_01-22_site.pdf":"manuais/intelbras/manua-ap-1350-acs-01-22-site.pdf","https://backend.intelbras.com/sites/default/files/2023-09/manual-do-usuario-ap-1800-ax-pt.pdf":"manuais/intelbras/manual-do-usuario-ap-1800-ax-pt.pdf","https://backend.intelbras.com/sites/default/files/2023-04/manual-do-usuario-ap-3000-ax-pt.pdf":"manuais/intelbras/manual-do-usuario-ap-3000-ax-pt.pdf","https://backend.intelbras.com/sites/default/files/2026-02/Guia_AP_3000_Outdoor_01-26_site.pdf":"manuais/intelbras/guia-ap-3000-outdoor-01-26-site.pdf"};
+const RAIZ = EQUIPE ? '../' : './';
+const verPdf = m => `${RAIZ}ver.html?f=${encodeURIComponent(m.local)}&t=${encodeURIComponent(m.titulo)}`;
+let pdfGuardados = new Set();
+async function pdfsNoCache(){ if (!('caches' in window)) return; try { const s = new Set(); for (const k of await caches.keys()) { const c = await caches.open(k); for (const r of await c.keys()) { const u = new URL(r.url); const i = u.pathname.indexOf('/manuais/'); if (i >= 0) s.add(u.pathname.slice(i + 1)); } } pdfGuardados = s; } catch(_) {} }
+async function guardarTodos(){ const lista = [...new Set(Object.values(PDF_LOCAL))]; let n = 0, falhou = 0; const st = () => { const e = document.getElementById('man-prog'); if (e) e.textContent = `Guardando ${n} de ${lista.length}...`; }; st(); for (const f of lista) { try { const r = await fetch(RAIZ + f, {cache: 'no-cache'}); if (!r.ok) throw 0; if ('caches' in window) { const c = await caches.open('manuais-v1'); await c.put(new Request(new URL(RAIZ + f, location.href).href), r.clone()); } await r.arrayBuffer(); } catch(_) { falhou++; } n++; st(); } await pdfsNoCache(); toast(falhou ? `${lista.length - falhou} guardados, ${falhou} falharam. Tente de novo com internet.` : 'Todos os manuais guardados no aparelho'); render(); }
 const MANUAIS = [
   ['Control iD', 'iDFace Max (IDMax): guia rápido', 'https://controlid.com.br/userguide/idface-max-userguide.pdf', 'Fixação, ligação e SecBox (MAE). SecBox feita antes de julho de 2024 não serve no Max.'],
   ['Control iD', 'iDFace: guia rápido', CI + 'userguide/idface.pdf', 'Ligação do SecBox (MAE), fechadura e fonte'],
@@ -1007,7 +1014,7 @@ const MANUAIS = [
   ['FC Access', 'Cadastrar controladoras', 'https://controledeacesso.zendesk.com/hc/pt-br/articles/35939806601495-Cadastro-e-associa%C3%A7%C3%A3o-de-controladoras-no-sistema-FC-ACCESS', 'IP, porta e associação ao condomínio'],
   ['FC Access', 'Fazer backup', 'https://controledeacesso.zendesk.com/hc/pt-br/articles/16146552996247-Como-realizar-backup-no-sistema-FC-Access', 'Manual e automático'],
   ['FC Access', 'Instalar ou atualizar', 'https://controledeacesso.zendesk.com/hc/pt-br/articles/16162547317655', 'Servidor e computador da portaria']
-].map(([marca, titulo, link, nota]) => link.startsWith('guia:') ? {marca, titulo, link: '', nota, guia: link.slice(5)} : {marca, titulo, link, nota});
+].map(([marca, titulo, link, nota]) => link.startsWith('guia:') ? {marca, titulo, link: '', nota, guia: link.slice(5)} : {marca, titulo, link, nota, local: PDF_LOCAL[link] || ''});
 // Guias próprios, resumidos em português dos manuais oficiais que só existem em inglês. [título, itens]; item com "$ " é comando para copiar.
 const GUIAS = {
   hikradio: {titulo: 'Rádios Hikvision DS-3WF', fonte: 'Resumo dos guias oficiais da Hikvision para a série DS-3WF. Os menus mudam um pouco de modelo para modelo.', partes: [
@@ -1039,7 +1046,7 @@ const manuaisTodos = () => (coll('manuais') ? recs('manuais').map(r => ({marca: 
 const manualBate = (m, termos) => { const t = semAcento(m.marca + ' ' + m.titulo + ' ' + m.nota), j = t.replace(/[^a-z0-9]/g, ''); return termos.every(x => t.includes(x) || (x.replace(/[^a-z0-9]/g, '') && j.includes(x.replace(/[^a-z0-9]/g, '')))); };
 function linhaManual(m){
   const corpo = `<span class="what"><b class="l2">${esc(m.titulo)}</b><span class="muted" style="display:block">${esc(m.nota || m.marca)}</span></span>`;
-  return `<div class="man">${m.guia ? `<button class="abreguia" data-act="man-guia" data-g="${esc(m.guia)}">${corpo}<span class="abrir">Abrir</span></button>` : m.link ? `<a href="${esc(m.link)}" target="_blank" rel="noopener">${corpo}<span class="abrir">Abrir</span></a>` : `<div class="semlink">${corpo}<span class="muted">Sem link</span></div>`}${m.id ? `<button class="iconbtn" data-act="open-rec" data-c="manuais" data-r="${esc(m.id)}" aria-label="Editar ${esc(m.titulo)}">✏️</button>` : ''}</div>`;
+  return `<div class="man">${m.guia ? `<button class="abreguia" data-act="man-guia" data-g="${esc(m.guia)}">${corpo}<span class="abrir">Abrir</span></button>` : m.local ? `<a href="${esc(verPdf(m))}">${corpo}<span class="abrir">${pdfGuardados.has(m.local) ? '✓ offline' : 'Abrir'}</span></a>` : m.link ? `<a href="${esc(m.link)}" target="_blank" rel="noopener">${corpo}<span class="abrir">Abrir</span></a>` : `<div class="semlink">${corpo}<span class="muted">Sem link</span></div>`}${m.id ? `<button class="iconbtn" data-act="open-rec" data-c="manuais" data-r="${esc(m.id)}" aria-label="Editar ${esc(m.titulo)}">✏️</button>` : ''}</div>`;
 }
 function renderManuais(){
   header('Manuais', 'Separados por marca', '<button class="iconbtn" data-act="man-add">＋ Novo</button>');
@@ -1049,7 +1056,9 @@ function renderManuais(){
   let h = `<input class="search" type="search" placeholder="Buscar modelo ou marca" value="${esc(filter.q)}" data-in="search">`;
   for (const {nome, l} of g.values()) h += `<div class="section-title">${esc(nome)} · ${l.length}</div><div class="card">${l.map(linhaManual).join('')}</div>`;
   if (!g.size) h += '<div class="empty">Nenhum manual encontrado.</div>';
-  return h + '<p class="hint" style="margin:14px 4px">Os manuais abrem pela internet. Para usar sem sinal, abra o manual, toque em Compartilhar e salve em Arquivos ou no Google Drive. Depois você pode colocar o link do Drive aqui em "Novo".</p>';
+  const tot = new Set(Object.values(PDF_LOCAL)).size, ok = [...pdfGuardados].filter(f => Object.values(PDF_LOCAL).includes(f)).length;
+  h = `<div class="card" style="margin-bottom:12px"><div style="font-size:14px"><b>📥 Sem internet:</b> ${ok} de ${tot} manuais Intelbras guardados no aparelho.</div>${ok < tot ? `<button class="btn primary" data-act="man-guardar" style="margin-top:8px">Guardar todos (cerca de 95 MB, use o Wi-Fi)</button><div class="hint" id="man-prog" style="margin:6px 2px 0"></div>` : ''}</div>` + h;
+  return h + '<p class="hint" style="margin:14px 4px">Os manuais marcados com ✓ offline abrem sem internet, dentro do app. Os outros abrem no site do fabricante. Para guardar um desses, abra, toque em Compartilhar e salve em Arquivos ou no Google Drive. Depois você pode colocar o link do Drive aqui em "Novo".</p>';
 }
 
 /* ---------- topologia ---------- */
@@ -2009,6 +2018,7 @@ document.addEventListener('click', e => {
     case 'open-rec': if (d.c === 'obras' && !d.edit) go('obra', d.r); else recForm(d.c, d.r); break;
     case 'open-prio': go('prio'); break;
     case 'open-obra': go('obra', d.r); break;
+    case 'man-guardar': el.disabled = true; guardarTodos(); break;
     case 'open-estoque': { const wasOpen = $('#sheet').classList.contains('on'); if (wasOpen) closeSheet(); S.meta.estoqueObra = d.r; save(); go('estoque'); break; }
     case 'est-obra': S.meta.estoqueObra = d.r; save(); estF = {q: estF.q, chip: 'estoque'}; render(); break;
     case 'est-chip': estF.chip = d.v; render(); break;
@@ -2077,6 +2087,8 @@ document.addEventListener('input', e => { if (e.target.dataset.in === 'est-searc
 (() => { const lim = dayNum(todayStr()) - 120; for (const k in S.meta.dismissed) if (dayNum(S.meta.dismissed[k]) < lim) delete S.meta.dismissed[k]; })();
 
 /* ---------- offline (service worker, só quando hospedado) ---------- */
+try { if (sessionStorage.getItem('voltarAba')) { const t = sessionStorage.getItem('voltarAba'); sessionStorage.removeItem('voltarAba'); tab = t; render(); } } catch(_) {}
+pdfsNoCache().then(() => { if (tab === 'manuais') render(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register(EQUIPE ? '../sw.js' : 'sw.js').catch(() => {});
 
 migrate();

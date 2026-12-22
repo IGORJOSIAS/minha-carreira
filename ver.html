@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#257de0">
+<title>Manual</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f5f2;--surface:#fff;--text:#1d1d1b;--text-2:#6b6a65;--line:#e2e0d9;--accent:#257de0}
+@media (prefers-color-scheme:dark){:root{--bg:#151515;--surface:#1f1f1f;--text:#f1f0ec;--text-2:#a3a29c;--line:#333;--accent:#338ced}}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--text);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+header h1{flex:1;min-width:0;margin:0;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header button{border:0;background:var(--bg);color:var(--accent);border-radius:999px;padding:8px 14px;font-size:15px;font-weight:600;cursor:pointer}
+#st{padding:10px 14px;color:var(--text-2);font-size:13px}
+#pg{padding:8px 6px calc(env(safe-area-inset-bottom) + 20px)}
+.p{position:relative;margin:0 auto 8px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18);max-width:1000px}
+.p canvas{display:block;width:100%;height:100%}
+.p span{position:absolute;right:6px;bottom:4px;font-size:11px;color:#999}
+</style>
+</head>
+<body>
+<header><button id="volta">‹ Voltar</button><h1 id="tt">Manual</h1><button id="share" aria-label="Compartilhar">Salvar</button></header>
+<div id="st">Abrindo...</div>
+<div id="pg"></div>
+<script type="module">
+const q = new URLSearchParams(location.search), f = q.get('f') || '', t = q.get('t') || 'Manual';
+document.getElementById('tt').textContent = t; document.title = t;
+const st = document.getElementById('st'), pg = document.getElementById('pg');
+document.getElementById('volta').onclick = () => { try { sessionStorage.setItem('voltarAba', 'manuais'); } catch(_) {} if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) history.back(); else location.href = './'; };
+if (!/^manuais\/[a-z0-9.\/-]+\.pdf$/.test(f)) { st.textContent = 'Manual não encontrado.'; throw new Error('arquivo'); }
+let bytes = null;
+document.getElementById('share').onclick = async () => {
+  if (!bytes) return;
+  const file = new File([bytes], f.split('/').pop(), {type: 'application/pdf'});
+  if (navigator.canShare && navigator.canShare({files: [file]})) { try { await navigator.share({files: [file], title: t}); } catch(_) {} }
+  else { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); }
+};
+try {
+  const r = await fetch(f); if (!r.ok) throw new Error('sem o arquivo');
+  bytes = new Uint8Array(await r.arrayBuffer());
+  const pdfjs = await import('./vendor/pdf.min.mjs');
+  pdfjs.GlobalWorkerOptions.workerSrc = './vendor/pdf.worker.min.mjs';
+  const doc = await pdfjs.getDocument({data: bytes.slice(), isEvalSupported: false}).promise;
+  st.textContent = `${doc.numPages} página${doc.numPages > 1 ? 's' : ''} · aperte com dois dedos para ampliar`;
+  const first = await doc.getPage(1), v1 = first.getViewport({scale: 1}), ratio = v1.height / v1.width;
+  const feito = new Set();
+  const io = new IntersectionObserver(es => es.forEach(async e => {
+    if (!e.isIntersecting) return; const n = Number(e.target.dataset.n); if (feito.has(n)) return; feito.add(n);
+    const page = await doc.getPage(n), w = e.target.clientWidth, v0 = page.getViewport({scale: 1});
+    const dpr = Math.min(window.devicePixelRatio || 1, 3), vp = page.getViewport({scale: Math.min(w * dpr * 1.5 / v0.width, 3000 / v0.width)});
+    const cv = document.createElement('canvas'); cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
+    e.target.style.aspectRatio = `${v0.width} / ${v0.height}`;
+    await page.render({canvasContext: cv.getContext('2d'), viewport: vp}).promise;
+    e.target.prepend(cv);
+  }), {rootMargin: '800px 0px'});
+  for (let n = 1; n <= doc.numPages; n++) { const d = document.createElement('div'); d.className = 'p'; d.dataset.n = n; d.style.aspectRatio = `1 / ${ratio}`; d.innerHTML = `<span>${n}</span>`; pg.appendChild(d); io.observe(d); }
+} catch(e) { st.textContent = navigator.onLine === false ? 'Este manual ainda não foi guardado no aparelho. Abra uma vez com internet ou use "Guardar todos" na aba Manuais.' : 'Não consegui abrir o manual (' + (e && e.message || e) + ').'; }
+</script>
+</body>
+</html>
