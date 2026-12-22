@@ -143,6 +143,12 @@ svg.chart text.vlabel{fill:var(--text);font-size:11px;font-weight:600}
 .stk .pm button{width:40px;height:34px;border-radius:10px;border:0;font-size:20px;font-weight:600;cursor:pointer;background:var(--surface-2);color:var(--text)}
 .stk .pm button.in{background:var(--accent-soft);color:var(--accent)}
 .stk.zerado{opacity:.6}
+.fam{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:9px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--text);text-align:left;cursor:pointer}
+.section-title + .card > .fam:first-child{border-top:0}
+.fam .n{flex:1;min-width:0;font-size:15px;line-height:1.3;overflow-wrap:anywhere}.fam .n small{display:block;font-size:12px;color:var(--text-2)}
+.fam .tot{text-align:right;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;max-width:50%}.fam .tot small{font-size:12px;font-weight:400;color:var(--text-2)}
+.fam .sx{color:var(--text-2);transition:transform .15s}.fam[aria-expanded=true] .sx{transform:rotate(90deg)}
+.fam + .stk{margin-top:4px}.card .stk{background:var(--bg);box-shadow:none}.card .stk .pm button{background:var(--surface)}.card .stk .pm button.in{background:var(--accent-soft)}
 .kpis3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}
 .kpis3 button{border:0;background:var(--surface);box-shadow:var(--shadow);border-radius:14px;padding:10px 8px;text-align:left;cursor:pointer}
 .kpis3 button.on{outline:2px solid var(--accent)}
@@ -282,7 +288,7 @@ const COLL_ADM = {id:'administrativas', name:'Pendências administrativas', icon
   {key:'ref', label:'Referência', type:'text'},
   {key:'obra', label:'Obra', type:'link', target:'obras'}
 ]};
-const APP_VERSION = '1.22';
+const APP_VERSION = '1.24';
 const SEED_PLANO = false; // false = app vazio (seus dados entram pelo backup)
 
 /* ---------- utilidades ---------- */
@@ -1260,20 +1266,49 @@ function renderObra(id){
 
 /* ---------- Estoque ---------- */
 let estF = {q:'', chip:'estoque'};
+const estAb = new Set(); // linhas abertas na tela
+// Grupos da tela: cada linha junta os itens do mesmo tipo e mostra o total. Vale a primeira regra que combinar com o nome.
+const EST_GRUPOS = [
+  ['🧵 Cabos', [['Cabo CAT6', /^(?!.*conector).*cat ?6/], ['Cabo CAT5e', /^(?!.*conector).*cat ?5/], ['Fibra óptica', /fibra/], ['Cabo PP', /cabo pp/], ['Cabo fim de curso', /fim de curso/], ['Cabo manga', /cabo manga/], ['', /^cabo /]]],
+  ['🌐 Rede', [['Conectores CAT6', /conector.*cat ?6/], ['Conectores CAT5e', /conector.*cat ?5/], ['Switches', /switch/], ['Organizador de cabos', /organizador/], ['', /\brack\b|patch|roteador|conversor/]]],
+  ['🚪 Controle de acesso', [['Faciais', /^facia(l|is)\b/], ['Suportes para faciais', /suporte.*facia/], ['Protetores para faciais', /protetor.*facia/], ['Eletroímãs', /eletroima/], ['Botoeiras e acionadores', /acionador|botoeira/], ['Relés', /^rele/], ['Módulos de intertravamento', /intertravamento/], ['SecBox', /secbox/], ['Cancelas', /cancela/], ['', /\bmola\b|fotocelula|puxe|controle remoto|fechadura|suportes? para rele/]]],
+  ['🔋 Energia', [['Fontes nobreak', /fontes? nobreak/], ['Fontes', /^fonte/], ['Baterias', /bateria/], ['Nobreaks', /nobreak/], ['', /quadro|plugue|protetor(es)? intelbras|disjuntor|tomada/]]],
+  ['🛠️ Infraestrutura', [['Conduletes', /^condulete/], ['Unidutes', /unidute/], ['Caixas de passagem e embutir', /^caixa/], ['Termorretrátil', /termorretratil/], ['', /eletroduto|eletrocalha|condulete|canaleta|conduite|sealtubo|suspensao|vergalhao|abracadeira 1 pol|curva|saida horizontal|metalon/]]],
+  ['🔩 Fixação', [['Parafusos', /^parafuso/], ['Buchas', /bucha/], ['Porcas', /porca/], ['Arruelas', /arruela/], ['Abraçadeiras de nylon', /abracadeira/], ['Fixadores e isoladores de fio', /fixador|isolador/], ['', /chumbador|velcro|arame|pe de borracha/]]],
+  ['🧰 Ferramentas e consumo', [['Fita isolante', /fita isolante/], ['Fita crepe', /fita crepe/], ['Brocas', /broca/], ['', /fita|disco|lapis|marcador|chave|ponta de prova|vaselina|gesso/]]],
+  ['📦 Outros', [['', /./]]]
+];
+function estLugar(m){
+  const n = norm(m.material);
+  for (let g = 0; g < EST_GRUPOS.length; g++) for (let f = 0; f < EST_GRUPOS[g][1].length; f++) { const [nome, re] = EST_GRUPOS[g][1][f]; if (re.test(n)) return {g, f, nome: nome || m.material}; }
+  return {g: EST_GRUPOS.length - 1, f: 0, nome: m.material || '(sem nome)'};
+}
+// Cabo comprado em caixa e contado em metros: a contagem vem escrita na observação da planilha ("SALDO CONTADO em 22/12/2026 (...): 438 m em 4 caixas...").
+function contagemM(m){
+  if (/^m$/i.test(m.unidade || '')) return null;
+  const c = [...String(m.obs || '').matchAll(/SALDO CONTADO em (\d\d\/\d\d)[^:|]*: ([\d.]+(?:,\d+)?) m\b(?: em ([^|.(]+(?:\([^)]*\))?))?/g)].pop();
+  return c ? {q: Number(c[2].replace(/\./g, '').replace(',', '.')), dia: c[1], onde: (c[3] || '').trim()} : null;
+}
+const uniOf = m => contagemM(m) ? 'm' : m.unidade || '';
+const alertaOf = m => contagemM(m) && /metros a conferir/i.test(m.alerta || '') ? '' : m.alerta || '';
+const UN1 = {'un.':'un.', un:'un.', caixas:'caixa', rolos:'rolo', pacotes:'pacote', barras:'barra', pares:'par'};
+const uniTxt = (u, q) => { const k = String(u || '').trim(), um = UN1[k] || Object.keys(UN1).find(p => p === k + 's' || UN1[p] === k); if (UN1[k] === 'un.') return 'un.'; const sing = UN1[k] || (um ? k : ''); return !sing ? k.replace(/^pacote c\/(\d+)$/, Math.abs(q) === 1 ? 'pacote c/$1' : 'pacotes c/$1') : Math.abs(q) === 1 ? sing : sing === 'par' ? 'pares' : sing + 's'; };
 // Itens que vêm da planilha são reescritos por ela a cada atualização. Por isso o movimento feito no app fica "pendente"
 // e soma no saldo até alguém lançar na planilha e marcar como lançado. Itens criados no app mudam direto.
 const daPlanilha = m => { const y = S.meta.sync; return !!(y && y.pre && String(m.id).startsWith(y.pre)); };
-function saldoBase(m){ if (m.saldo != null && m.saldo !== '' && isFinite(Number(m.saldo))) return Number(m.saldo); if (m.qtd_chegou != null && m.qtd_chegou !== '' && isFinite(Number(m.qtd_chegou))) return Number(m.qtd_chegou) - (Number(m.qtd_usada) || 0); return null; }
-function saldoOf(m){ const b = saldoBase(m); const pend = recs('movimentos').filter(x => x.pendente && x.material === m.id); if (!pend.length) return b; return (b || 0) + pend.reduce((a, x) => a + (x.tipo === 'Entrada' ? 1 : -1) * (Number(x.qtd) || 0), 0); }
+function saldoBase(m){ const c = contagemM(m); if (c) return c.q; if (m.saldo != null && m.saldo !== '' && isFinite(Number(m.saldo))) return Number(m.saldo); if (m.qtd_chegou != null && m.qtd_chegou !== '' && isFinite(Number(m.qtd_chegou))) return Number(m.qtd_chegou) - (Number(m.qtd_usada) || 0); return null; }
+function saldoOf(m){ const b = saldoBase(m); const pend = recs('movimentos').filter(x => x.pendente && x.material === m.id && (!contagemM(m) || x.unidade === 'm')); if (!pend.length) return b; return (b || 0) + pend.reduce((a, x) => a + (x.tipo === 'Entrada' ? 1 : -1) * (Number(x.qtd) || 0), 0); }
 const AREC = /^(Aguardando entrega|Recebido parcial|Em troca)/;
 function estCat(m){
   const s = saldoOf(m);
   if (/^(Cancelado|Ajuste financeiro)/.test(m.resumo || '')) return 'fora';
-  if (m.alerta || (s != null && s < 0) || /^(A conferir|Usado sem entrada)/.test(m.resumo || '')) return 'alerta';
+  if (alertaOf(m) || (s != null && s < 0) || /^(A conferir|Usado sem entrada)/.test(m.resumo || '')) return 'alerta';
   if (AREC.test(m.resumo || '') && !(s > 0)) return 'receber';
   if (s > 0) return 'estoque';
   return 'zerado';
 }
+// Tem saldo na obra, mesmo que ainda haja algo a conferir nele.
+const temSaldo = m => estCat(m) !== 'fora' && saldoOf(m) > 0;
 function estoqueObraId(){
   const ob = recs('obras'); let id = S.meta.estoqueObra;
   if (id && ob.some(o => o.id === id)) return id;
@@ -1288,29 +1323,44 @@ function renderEstoque(){
   const outras = recs('obras').filter(o => o.status !== 'Entregue' || o.id === oid);
   let h = outras.length > 1 ? `<div class="chips">${outras.map(o => `<button class="chip ${o.id === oid ? 'on' : ''}" data-act="est-obra" data-r="${o.id}">${esc(o.obra)}</button>`).join('')}</div>` : '';
   const all = recs('materiais').filter(m => m.obra === oid);
-  const cnt = k => all.filter(m => estCat(m) === k).length;
+  const cnt = k => all.filter(m => k === 'estoque' ? temSaldo(m) : estCat(m) === k).length;
   h += `<div class="kpis3">${[['estoque', 'Em estoque'], ['zerado', 'Zerados'], ['alerta', 'Conferir']].map(([k, l]) => `<button class="${estF.chip === k ? 'on' : ''}" data-act="est-chip" data-v="${k}"><b>${cnt(k)}</b><span>${l}</span></button>`).join('')}</div>`;
   const pend = recs('movimentos').filter(x => x.pendente && x.obra === oid);
   if (pend.length) h += `<div class="alert warn" style="margin-bottom:12px"><span class="ai">⏳</span><span class="at">${pend.length} movimento${pend.length > 1 ? 's' : ''} feito${pend.length > 1 ? 's' : ''} no app ainda não ${pend.length > 1 ? 'estão' : 'está'} na planilha. O saldo daqui já ${pend.length > 1 ? 'conta com eles' : 'conta com ele'}. Depois de lançar na planilha, toque em <b data-act="mov-ok" data-r="${oid}" style="text-decoration:underline;cursor:pointer">já lancei</b>.</span></div>`;
   h += `<input class="search" type="search" placeholder="Buscar item do estoque" value="${esc(estF.q)}" data-in="est-search">`;
   h += `<div class="chips">${[['estoque', 'Em estoque'], ['receber', 'A receber'], ['zerado', 'Zerados'], ['alerta', 'Conferir'], ['todos', 'Todos']].map(([k, l]) => `<button class="chip ${estF.chip === k ? 'on' : ''}" data-act="est-chip" data-v="${k}">${l}</button>`).join('')}</div>`;
   let rs = all;
-  if (estF.q) { const q = norm(estF.q); rs = rs.filter(m => norm([m.material, m.codigo, m.obs].join(' ')).includes(q)); }
+  // Todas as palavras, sem ligar para acento nem espaço: "cat 6" acha CAT6. As observações só entram se o nome não achar nada.
+  if (estF.q.trim()) { const ps = norm(estF.q).replace(/\bcat\s+(?=\d)/g, 'cat').split(/\s+/).filter(Boolean); const acha = obs => all.filter(m => { const l = estLugar(m), t = norm([m.material, m.codigo, l.nome, EST_GRUPOS[l.g][0], obs ? m.obs : ''].join(' ')); return ps.every(p => t.includes(p)); }); rs = acha(false); if (!rs.length) rs = acha(true); }
+  else if (estF.chip === 'estoque') rs = rs.filter(m => temSaldo(m));
   else if (estF.chip !== 'todos') rs = rs.filter(m => estCat(m) === estF.chip);
-  rs = rs.slice().sort((a, b) => ((saldoOf(b) > 0) - (saldoOf(a) > 0)) || String(a.material || '').localeCompare(String(b.material || ''), 'pt-BR'));
   if (!rs.length) h += `<div class="empty">${all.length ? 'Nada aqui.' : 'Estoque vazio. Toque em ＋ para lançar o primeiro item.'}</div>`;
-  for (const m of rs) {
-    const s = saldoOf(m); const u = m.unidade || '';
-    const sub = [m.codigo, m.qtd_chegou != null && m.qtd_chegou !== '' ? `entrou ${fmtN(m.qtd_chegou)}` : '', m.qtd_usada ? `usou ${fmtN(m.qtd_usada)}` : '', m.alerta || (AREC.test(m.resumo || '') ? m.resumo : '')].filter(Boolean).join(' · ');
-    h += `<div class="stk ${s != null && s <= 0 && !m.alerta ? 'zerado' : ''}" data-act="open-rec" data-c="materiais" data-r="${m.id}"><div class="body"><div class="t">${esc(m.material || '(sem nome)')}</div>${sub ? `<div class="s">${esc(sub)}</div>` : ''}</div><div class="q ${s == null ? 'zero' : s < 0 ? 'neg' : s === 0 ? 'zero' : ''}"><b>${s == null ? '–' : fmtN(s)}</b><span>${esc(u)}</span></div><div class="pm"><button class="in" data-act="mov" data-t="Entrada" data-r="${m.id}" aria-label="Entrada">＋</button><button data-act="mov" data-t="Saída" data-r="${m.id}" aria-label="Saída">−</button></div></div>`;
+  const cartao = m => {
+    const s = saldoOf(m), c = contagemM(m), al = alertaOf(m), pc = /pacote (?:com |c\/)(\d+)/i.exec(m.material + ' ' + (m.unidade || '')), rolo = /rolo com (\d+ m)\b/i.exec(m.obs || '');
+    const sub = [m.codigo, c ? `contado em ${c.dia}${c.onde ? ' · ' + c.onde : ''}` : m.qtd_chegou != null && m.qtd_chegou !== '' ? `entrou ${fmtN(m.qtd_chegou)}` : '', !c && m.qtd_usada ? `usou ${fmtN(m.qtd_usada)}` : '', pc && s > 0 ? `${fmtN(s * pc[1])} un. no total` : '', rolo && s > 0 ? `rolo de ${rolo[1]}` : '', al || (AREC.test(m.resumo || '') ? m.resumo : '')].filter(Boolean).join(' · ');
+    return `<div class="stk ${s != null && s <= 0 && !al ? 'zerado' : ''}" data-act="open-rec" data-c="materiais" data-r="${m.id}"><div class="body"><div class="t">${esc(m.material || '(sem nome)')}</div>${sub ? `<div class="s">${esc(sub)}</div>` : ''}</div><div class="q ${s == null ? 'zero' : s < 0 ? 'neg' : s === 0 ? 'zero' : ''}"><b>${s == null ? '–' : fmtN(s)}</b><span>${esc(uniTxt(uniOf(m), s))}</span></div><div class="pm"><button class="in" data-act="mov" data-t="Entrada" data-r="${m.id}" aria-label="Entrada">＋</button><button data-act="mov" data-t="Saída" data-r="${m.id}" aria-label="Saída">−</button></div></div>`;
+  };
+  // Soma só o que está na mesma unidade: metros com metros, rolos com rolos.
+  const total = l => { const t = new Map(); l.forEach(m => { const s = saldoOf(m); if (s == null) return; const u = uniTxt(uniOf(m), 2); t.set(u, (t.get(u) || 0) + s); }); const v = [...t].filter(([, q]) => q), z = v.length ? v : [...t].slice(0, 1); return z.map(([u, q]) => `${fmtN(q)} <small>${esc(uniTxt(u, q))}</small>`).join(' + ') || '–'; };
+  const grupos = new Map();
+  for (const m of rs) { const l = estLugar(m); if (!grupos.has(l.g)) grupos.set(l.g, new Map()); const g = grupos.get(l.g), k = l.f + '|' + l.nome; if (!g.has(k)) g.set(k, {f: l.f, nome: l.nome, itens: []}); g.get(k).itens.push(m); }
+  for (const gi of [...grupos.keys()].sort((a, b) => a - b)) {
+    h += `<div class="section-title">${EST_GRUPOS[gi][0]}</div><div class="card">`;
+    for (const x of [...grupos.get(gi).values()].sort((a, b) => a.f - b.f || a.nome.localeCompare(b.nome, 'pt-BR'))) {
+      const k = gi + '|' + x.nome, ab = !!estF.q.trim() || estAb.has(k), um = x.itens.length === 1 ? x.itens[0].material : '';
+      h += `<button class="fam" data-act="est-fam" data-v="${esc(k)}" aria-expanded="${ab}"><span class="n">${esc(x.nome)}${um === x.nome ? '' : `<small>${um ? esc(um) : x.itens.length + ' tipos'}</small>`}</span><span class="tot">${total(x.itens)}</span><span class="sx">›</span></button>`;
+      if (ab) h += x.itens.sort((a, b) => (saldoOf(b) || 0) - (saldoOf(a) || 0)).map(cartao).join('');
+    }
+    h += '</div>';
   }
   const movs = recs('movimentos').filter(x => x.obra === oid).sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')) || (b._t || 0) - (a._t || 0)).slice(0, 10);
   h += `<div class="card" style="margin-top:14px"><h3>Últimos movimentos</h3>${movs.length ? movs.map(x => `<div class="mov-row" data-act="open-rec" data-c="movimentos" data-r="${x.id}"><span class="tp ${x.tipo === 'Entrada' ? 'in' : 'out'}">${x.tipo === 'Entrada' ? '+' : '−'}${fmtN(x.qtd)}</span><span class="w">${x.pendente ? '⏳ ' : ''}${esc(x.item || '')}${x.local ? ' · ' + esc(x.local) : ''}</span><span class="muted">${esc(fmtD(x.data))}</span></div>`).join('') + `<button class="btn" data-act="open-list" data-c="movimentos" data-lf="obra" data-lv="${oid}" style="margin-top:8px">Ver todos os movimentos</button>` : '<div class="empty">Use ＋ para entrada e − para saída. Também dá para falar no 🎤: "saída de 2 eletroímãs para o Espaço Pet".</div>'}</div>`;
   return h;
 }
 function applyMov(m, tipo, q, extra){
-  if (daPlanilha(m)) { const mv = Object.assign({id: uid(), item: m.material, tipo, qtd: q, unidade: m.unidade || '', data: todayStr(), material: m.id, obra: m.obra || null, pendente: true, _t: Date.now()}, extra || {}); recs('movimentos').push(mv); return mv; }
+  if (daPlanilha(m)) { const mv = Object.assign({id: uid(), item: m.material, tipo, qtd: q, unidade: uniOf(m), data: todayStr(), material: m.id, obra: m.obra || null, pendente: true, _t: Date.now()}, extra || {}); recs('movimentos').push(mv); return mv; }
   const s0 = saldoBase(m) || 0;
+  if (contagemM(m)) Object.assign(m, {unidade: 'm', qtd_chegou: s0, qtd_usada: 0}); // daqui em diante o item conta em metros
   if (tipo === 'Entrada') { m.qtd_chegou = (Number(m.qtd_chegou) || 0) + q; m.saldo = s0 + q; }
   else { m.qtd_usada = (Number(m.qtd_usada) || 0) + q; m.saldo = s0 - q; }
   if (m.saldo > 0) m.resumo = 'Em estoque'; else if (m.saldo === 0) m.resumo = 'Consumido / instalado';
@@ -1324,8 +1374,8 @@ function movForm(mId, tipo){
   const draw = () => {
     const s = saldoOf(m);
     $('#sh-body').innerHTML = `<div class="seg"><button class="${t === 'Entrada' ? 'on' : ''}" data-act="mov-tipo" data-v="Entrada">＋ Entrada</button><button class="${t === 'Saída' ? 'on' : ''}" data-act="mov-tipo" data-v="Saída">− Saída</button></div>
-      <div class="card" style="margin-bottom:12px"><b>${esc(m.material)}</b><div class="muted">${esc(m.codigo || '')}${m.codigo ? ' · ' : ''}saldo atual ${s == null ? '–' : fmtN(s)} ${esc(m.unidade || '')}</div></div>
-      <div class="field"><label for="mv_q">Quantidade${m.unidade ? ' (' + esc(m.unidade) + ')' : ''}</label><input id="mv_q" class="bigq" type="number" inputmode="decimal" step="any" value="1"></div>
+      <div class="card" style="margin-bottom:12px"><b>${esc(m.material)}</b><div class="muted">${esc(m.codigo || '')}${m.codigo ? ' · ' : ''}saldo atual ${s == null ? '–' : fmtN(s)} ${esc(uniOf(m))}</div></div>
+      <div class="field"><label for="mv_q">Quantidade${uniOf(m) ? ' (' + esc(uniOf(m)) + ')' : ''}</label><input id="mv_q" class="bigq" type="number" inputmode="decimal" step="any" value="1"></div>
       <div class="field"><label for="mv_local">${t === 'Entrada' ? 'De onde veio (fornecedor, quem trouxe)' : 'Onde foi usado / para quem'}</label><input id="mv_local" value=""></div>
       <div class="field"><label for="mv_data">Data</label><input id="mv_data" type="date" value="${todayStr()}"></div>
       <div class="field"><label for="mv_obs">Observação</label><textarea id="mv_obs" style="min-height:60px"></textarea></div>`;
@@ -1335,7 +1385,7 @@ function movForm(mId, tipo){
     if (!(q > 0)) { toast('Informe a quantidade'); return false; }
     applyMov(m, t, q, {local: getIn('mv_local').trim(), data: getIn('mv_data') || todayStr(), obs: getIn('mv_obs').trim()});
     if (t === 'Entrada' && getIn('mv_local').trim() && !m.fornecedor) m.fornecedor = getIn('mv_local').trim();
-    save(); toast(`${t === 'Entrada' ? '+' : '−'}${fmtN(q)} ${m.unidade || ''} · saldo ${fmtN(saldoOf(m))}`); fireNewAlerts();
+    save(); toast(`${t === 'Entrada' ? '+' : '−'}${fmtN(q)} ${uniOf(m)} · saldo ${fmtN(saldoOf(m))}`); fireNewAlerts();
   }, 'Lançar');
   movForm.setTipo = v => { const keep = {q: getIn('mv_q'), l: getIn('mv_local'), d: getIn('mv_data'), o: getIn('mv_obs')}; t = v; $('#sh-title').textContent = t === 'Entrada' ? 'Entrada no estoque' : 'Saída do estoque'; draw(); $('#mv_q').value = keep.q; $('#mv_local').value = keep.l; $('#mv_data').value = keep.d; $('#mv_obs').value = keep.o; };
   draw(); $('#sh-body').oninput = null; $('#sh-body').onchange = null;
@@ -1743,7 +1793,7 @@ function quickCapture(linkId){
       const eo = oid || estoqueObraId(); const mats = recs('materiais').filter(m => m.obra === eo).sort((a, b) => String(a.material).localeCompare(String(b.material), 'pt-BR'));
       const msel = matSel || (P.mat && P.mat.obra === eo ? P.mat.id : '__new');
       h += `<select id="q_obra">${obraOpts(eo)}</select><div class="row-btns" style="gap:8px"><select id="q_mt">${['Saída', 'Entrada'].map(o => opt(o, o, P.movTipo)).join('')}</select><input id="q_mq" type="number" inputmode="decimal" step="any" value="${esc(P.movQ ?? 1)}" style="max-width:110px"></div>`;
-      h += `<select id="q_mat">${opt('__new', '＋ Item novo: ' + (P.matNome || 'sem nome'), msel)}${mats.map(m => opt(m.id, `${m.material} (saldo ${saldoOf(m) == null ? '–' : fmtN(saldoOf(m))})`, msel)).join('')}</select>`;
+      h += `<select id="q_mat">${opt('__new', '＋ Item novo: ' + (P.matNome || 'sem nome'), msel)}${mats.map(m => opt(m.id, `${m.material} (saldo ${saldoOf(m) == null ? '–' : fmtN(saldoOf(m)) + ' ' + uniOf(m)})`, msel)).join('')}</select>`;
       li.push('Confira o item e a quantidade antes de salvar');
     }
     if (d === 'novaobra') h += `<input id="q_nome" value="${esc(novoNome || P.novoNome || '')}" placeholder="Nome da obra">`;
@@ -2021,6 +2071,7 @@ document.addEventListener('click', e => {
     case 'man-guardar': el.disabled = true; guardarTodos(); break;
     case 'open-estoque': { const wasOpen = $('#sheet').classList.contains('on'); if (wasOpen) closeSheet(); S.meta.estoqueObra = d.r; save(); go('estoque'); break; }
     case 'est-obra': S.meta.estoqueObra = d.r; save(); estF = {q: estF.q, chip: 'estoque'}; render(); break;
+    case 'est-fam': if (estAb.has(d.v)) estAb.delete(d.v); else estAb.add(d.v); render(); break;
     case 'est-chip': estF.chip = d.v; render(); break;
     case 'mov': e.stopPropagation(); movForm(d.r, d.t); break;
     case 'est-new': newItemForm(); break;
