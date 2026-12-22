@@ -1271,7 +1271,7 @@ const estAb = new Set(); // linhas abertas na tela
 const EST_GRUPOS = [
   ['🧵 Cabos', [['Cabo CAT6', /^(?!.*conector).*cat ?6/], ['Cabo CAT5e', /^(?!.*conector).*cat ?5/], ['Fibra óptica', /fibra/], ['Cabo PP', /cabo pp/], ['Cabo fim de curso', /fim de curso/], ['Cabo manga', /cabo manga/], ['', /^cabo /]]],
   ['🌐 Rede', [['Conectores CAT6', /conector.*cat ?6/], ['Conectores CAT5e', /conector.*cat ?5/], ['Switches', /switch/], ['Organizador de cabos', /organizador/], ['', /\brack\b|patch|roteador|conversor/]]],
-  ['🚪 Controle de acesso', [['Faciais', /^facia(l|is)\b/], ['Suportes para faciais', /suporte.*facia/], ['Protetores para faciais', /protetor.*facia/], ['Eletroímãs', /eletroima/], ['Botoeiras e acionadores', /acionador|botoeira/], ['Relés', /^rele/], ['Módulos de intertravamento', /intertravamento/], ['SecBox', /secbox/], ['Cancelas', /cancela/], ['', /\bmola\b|fotocelula|puxe|controle remoto|fechadura|suportes? para rele/]]],
+  ['🚪 Controle de acesso', [['Faciais', /^facia(l|is)\b/], ['Suportes para faciais', /suporte.*facia/], ['Protetores para faciais', /protetor.*facia/], ['Eletroímãs', /eletroima/], ['Botoeiras e acionadores', /acionador|botoeira/], ['Relés', /^rele/], ['Módulos de intertravamento', /intertravamento/], ['SecBox', /secbox/], ['Cancelas', /cancela/], ['Totens', /tote[mn]/], ['', /\bmola\b|fotocelula|puxe|controle remoto|fechadura|suportes? para rele/]]],
   ['🔋 Energia', [['Fontes nobreak', /fontes? nobreak/], ['Fontes', /^fonte/], ['Baterias', /bateria/], ['Nobreaks', /nobreak/], ['', /quadro|plugue|protetor(es)? intelbras|disjuntor|tomada/]]],
   ['🛠️ Infraestrutura', [['Conduletes', /^condulete/], ['Unidutes', /unidute/], ['Caixas de passagem e embutir', /^caixa/], ['Termorretrátil', /termorretratil/], ['', /eletroduto|eletrocalha|condulete|canaleta|conduite|sealtubo|suspensao|vergalhao|abracadeira 1 pol|curva|saida horizontal|metalon/]]],
   ['🔩 Fixação', [['Parafusos', /^parafuso/], ['Buchas', /bucha/], ['Porcas', /porca/], ['Arruelas', /arruela/], ['Abraçadeiras de nylon', /abracadeira/], ['Fixadores e isoladores de fio', /fixador|isolador/], ['', /chumbador|velcro|arame|pe de borracha/]]],
@@ -1283,11 +1283,11 @@ function estLugar(m){
   for (let g = 0; g < EST_GRUPOS.length; g++) for (let f = 0; f < EST_GRUPOS[g][1].length; f++) { const [nome, re] = EST_GRUPOS[g][1][f]; if (re.test(n)) return {g, f, nome: nome || m.material}; }
   return {g: EST_GRUPOS.length - 1, f: 0, nome: m.material || '(sem nome)'};
 }
-// Cabo comprado em caixa e contado em metros: a contagem vem escrita na observação da planilha ("SALDO CONTADO em 22/12/2026 (...): 438 m em 4 caixas...").
+// Cabo comprado em caixa e contado em metros: a contagem vem escrita na observação da planilha ("SALDO CONTADO em 22/12/2026 (...): 438 m em 4 caixas..." ou "SALDO ESTIMADO em ..."). Vale a última.
 function contagemM(m){
   if (/^m$/i.test(m.unidade || '')) return null;
-  const c = [...String(m.obs || '').matchAll(/SALDO CONTADO em (\d\d\/\d\d)[^:|]*: ([\d.]+(?:,\d+)?) m\b(?: em ([^|.(]+(?:\([^)]*\))?))?/g)].pop();
-  return c ? {q: Number(c[2].replace(/\./g, '').replace(',', '.')), dia: c[1], onde: (c[3] || '').trim()} : null;
+  const c = [...String(m.obs || '').matchAll(/SALDO (CONTADO|ESTIMADO) em (\d\d\/\d\d)[^:|]*: ([\d.]+(?:,\d+)?) m\b(?: em ([^|.(]+(?:\([^)]*\))?))?/g)].pop();
+  return c ? {q: Number(c[3].replace(/\./g, '').replace(',', '.')), dia: c[2], como: c[1].toLowerCase(), onde: (c[4] || '').trim()} : null;
 }
 const uniOf = m => contagemM(m) ? 'm' : m.unidade || '';
 const alertaOf = m => contagemM(m) && /metros a conferir/i.test(m.alerta || '') ? '' : m.alerta || '';
@@ -1337,7 +1337,7 @@ function renderEstoque(){
   if (!rs.length) h += `<div class="empty">${all.length ? 'Nada aqui.' : 'Estoque vazio. Toque em ＋ para lançar o primeiro item.'}</div>`;
   const cartao = m => {
     const s = saldoOf(m), c = contagemM(m), al = alertaOf(m), pc = /pacote (?:com |c\/)(\d+)/i.exec(m.material + ' ' + (m.unidade || '')), rolo = /rolo com (\d+ m)\b/i.exec(m.obs || '');
-    const sub = [m.codigo, c ? `contado em ${c.dia}${c.onde ? ' · ' + c.onde : ''}` : m.qtd_chegou != null && m.qtd_chegou !== '' ? `entrou ${fmtN(m.qtd_chegou)}` : '', !c && m.qtd_usada ? `usou ${fmtN(m.qtd_usada)}` : '', pc && s > 0 ? `${fmtN(s * pc[1])} un. no total` : '', rolo && s > 0 ? `rolo de ${rolo[1]}` : '', al || (AREC.test(m.resumo || '') ? m.resumo : '')].filter(Boolean).join(' · ');
+    const sub = [m.codigo, c ? `${c.como} em ${c.dia}${c.onde ? ' · ' + c.onde : ''}` : m.qtd_chegou != null && m.qtd_chegou !== '' ? `entrou ${fmtN(m.qtd_chegou)}` : '', !c && m.qtd_usada ? `usou ${fmtN(m.qtd_usada)}` : '', pc && s > 0 ? `${fmtN(s * pc[1])} un. no total` : '', rolo && s > 0 ? `rolo de ${rolo[1]}` : '', al || (AREC.test(m.resumo || '') ? m.resumo : '')].filter(Boolean).join(' · ');
     return `<div class="stk ${s != null && s <= 0 && !al ? 'zerado' : ''}" data-act="open-rec" data-c="materiais" data-r="${m.id}"><div class="body"><div class="t">${esc(m.material || '(sem nome)')}</div>${sub ? `<div class="s">${esc(sub)}</div>` : ''}</div><div class="q ${s == null ? 'zero' : s < 0 ? 'neg' : s === 0 ? 'zero' : ''}"><b>${s == null ? '–' : fmtN(s)}</b><span>${esc(uniTxt(uniOf(m), s))}</span></div><div class="pm"><button class="in" data-act="mov" data-t="Entrada" data-r="${m.id}" aria-label="Entrada">＋</button><button data-act="mov" data-t="Saída" data-r="${m.id}" aria-label="Saída">−</button></div></div>`;
   };
   // Soma só o que está na mesma unidade: metros com metros, rolos com rolos.
