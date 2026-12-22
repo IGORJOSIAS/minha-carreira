@@ -51,7 +51,13 @@ nav.tabs button.on .ic{filter:none;opacity:1}
 nav.tabs button.qbtn{color:var(--accent);font-weight:600}
 .man{display:flex;align-items:center;gap:6px;border-top:1px solid var(--line)}
 .man:first-child{border-top:0}
-.man a,.man .semlink{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:11px 0;color:inherit;text-decoration:none}
+.man .abreguia{border:0;background:none;font:inherit;text-align:left;cursor:pointer}
+.guia .card{margin-bottom:12px}
+.guia ul{margin:6px 0 0;padding-left:18px;font-size:15px;line-height:1.4}
+.guia li{margin:6px 0}
+.guia .cmd{list-style:none;margin-left:-18px;display:flex;gap:8px;align-items:center}
+.guia code{flex:1;min-width:0;overflow-wrap:anywhere;background:var(--bg);border-radius:8px;padding:8px 10px;font-size:13px}
+.man a,.man .abreguia,.man .semlink{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:11px 0;color:inherit;text-decoration:none}
 .man .what{flex:1;min-width:0}
 .man .abrir{color:var(--accent);font-weight:600;font-size:14px}
 .fixmsg{display:flex;align-items:center;gap:10px;font-size:14px;margin:0 4px 10px}
@@ -239,7 +245,7 @@ details.tvw summary{font-size:12px;color:var(--text-2);cursor:pointer;margin-top
    Dados ficam no próprio aparelho (localStorage).
    ========================================================= */
 const KEY = 'carreira.v1';
-const APP_VERSION = '1.9';
+const APP_VERSION = '1.10';
 const SEED_PLANO = false; // false = app vazio (seus dados entram pelo backup)
 
 /* ---------- utilidades ---------- */
@@ -803,7 +809,6 @@ function linhaItem(r, c, extra){
 const COLL_MAN = {id:'manuais', name:'Meus manuais', icon:'📖', title:'titulo', fields:[
   {key:'titulo', label:'Equipamento ou manual', type:'text'}, {key:'marca', label:'Marca', type:'text'}, {key:'link', label:'Link (Drive ou site)', type:'text'}, {key:'nota', label:'Observação', type:'text'}]};
 const PP = 'https://media.ppa.com.br/files/';
-const HB = 'https://www.hikvision.com/content/dam/hikvision/products/S000000001/S000000048/S000000061/S000000056/OFR000075/';
 const IB = 'https://backend.intelbras.com/sites/default/files/', CI = 'https://www.controlid.com.br/', SWI = 'https://manuais-switches.intelbras.com.br/pt-BR/switches/switchNG/';
 const MANUAIS = [
   ['Control iD', 'iDFace Max (IDMax): guia rápido', 'https://controlid.com.br/userguide/idface-max-userguide.pdf', 'Fixação, ligação e SecBox (MAE). SecBox feita antes de julho de 2024 não serve no Max.'],
@@ -845,13 +850,10 @@ const MANUAIS = [
   ['Intelbras', 'Access point AP 3000 AX', IB + '2023-04/manual-do-usuario-ap-3000-ax-pt.pdf', 'Manual do usuário, Wi-Fi 6'],
   ['Intelbras', 'Access point AP 3000 AX Outdoor', IB + '2026-02/Guia_AP_3000_Outdoor_01-26_site.pdf', 'Guia de instalação, área externa'],
   ['Intelbras', 'Access points: configuração (Zeus OS)', 'https://manual-zeus-os.intelbras.com.br/res/pdf/zeus.pdf', 'Telas de configuração dos AP 310, 360, 1210, 1250, 1350 e 1750'],
-  ['MikroTik', 'Primeira configuração', 'https://manual.mikrotik.com/docs/getting-started/first-time-configuration', 'Site oficial, em inglês'],
-  ['MikroTik', 'RouterOS: guia inicial', 'https://manual.mikrotik.com/docs/getting-started/', 'Backup, atualização e segurança. Em inglês.'],
+  ['MikroTik', 'MikroTik: primeira configuração', 'guia:mikrotik', 'Guia em português, funciona sem internet'],
   ['Hikvision', 'NVR: manual do usuário', 'https://www.hikvision.com/content/dam/hikvision/pt-br/data-sheets/ManualdoUsuario-NVR-DeepinMind.pdf', 'Linha DeepinMind. Em outro modelo, os menus podem mudar.'],
   ['Hikvision', 'NVR série 76-E: guia rápido', 'https://www.hikvision.com/content/dam/hikvision/en/support/regional-materials/africa/Quick%20Start%20Guide%20of%20NVR_76-E%20Series_V3.4.6_20161025_PT.pdf', 'Inclui adicionar câmera IP. Em português, versão de 2016.'],
-  ['Hikvision', 'Rádio série DS-3WF: guia rápido', HB + 'M000086340/Quick_Start_Guide/UD33234B_Baseline_Wireless-Bridge_Quick-Start-Guide_V1.0_20230712.pdf', 'Rádio ponto a ponto (wireless bridge). Em inglês.'],
-  ['Hikvision', 'Rádio DS-3WF02C-5N/O', HB + 'M000011104/User_Manual/DS-3WF02C-5N&O-User-Manual.pdf', 'Manual do usuário, 5 GHz. Em inglês.'],
-  ['Hikvision', 'Rádio DS-3WF01C-2N', HB + 'M000001439/User_Manual/DS-3WF01C-2N-User-Manual.pdf', 'Manual do usuário, para câmera de elevador. Em inglês.'],
+  ['Hikvision', 'Rádios DS-3WF: instalar e parear', 'guia:hikradio', 'Guia em português, funciona sem internet'],
   ['PPA', 'Placa Triflex V2', PP + 'P36387-MANUAL-DE-INSTRUCOES-TRIFLEX-V2-3-idiomas-REVISAO-0_1777895710981.pdf', 'Esquema de ligação. A mais nova da linha, abril de 2026.'],
   ['PPA', 'Placa Triflex IA', 'https://www.ppa.com.br/brasil/products/centrais-de-comando/jetflex/triflex-ia-1', 'Motor brushless. Página oficial, com o manual técnico.'],
   ['PPA', 'Placa Triflex Full Range', PP + 'P30906_Manual_Triflex_Full_Range_REV10_1770812221431.pdf', 'Esquema de ligação, revisão 10'],
@@ -872,17 +874,53 @@ const MANUAIS = [
   ['PPA', 'Placa DC 24 V Línea', PP + 'Manual-Central-DC-24V-Linea_1754917566887.pdf', 'Manual de instruções, abril de 2025'],
   ['PPA', 'Placa Pop Prog', 'https://files.irroba.com.br/acreaaoi/download/1aee306d1e8e33cdee016a7fa6397f0f.p06105_central_popprog_rev5_1681483723636.pdf', 'Cópia no site de uma loja, revisão 5'],
   ['PPA', 'Cancela Barrier Jetflex Brushless', PP + 'P09225_Cancelas_BarrierJetflexBrushless_REV2_1774555467885.pdf', 'Manual técnico, revisão 2'],
+  ['PPA', 'Fotocélula refletiva F10-R (anti-esmagamento)', 'https://installarseguranca.com.br/wp-content/uploads/2020/05/SAIDA_P04985_-_Manual_Fotocelula_F10_Rev2.pdf', 'Só em português: bornes, ligação e configuração. Manual da PPA, cópia no site de uma loja.'],
+  ['PPA', 'Fotocélula refletiva F10-R: versão de 2026', PP + 'P31508-Manual-Fotocelula-F-10R-CE-Rev1_1776687246273.pdf', 'Site oficial. A parte em português vem no começo do arquivo.'],
+  ['PPA', 'Módulo relé (trava, luz e sinaleiro)', 'https://manualzz.com/doc/75754473/ppa-m%C3%B3dulo-rel%C3%A9-manual-do-propriet%C3%A1rio', 'Relé acoplador da central. Manual da PPA, cópia em site de manuais.'],
   ['Nice', 'WeGo Intertravamento: manual completo', 'https://www.niceforyou.com/sites/default/files/2025-08/3001xxxx-MANUAL-WEGO-INTERTRAVAMENTO-Rev-00-1.pdf', 'Módulo novo, 4, 2 ou sem botões. Ligação e tipos de clausura.'],
   ['Nice', 'WeGo Intertravamento: guia rápido', 'https://www.niceforyou.com/sites/default/files/2025-08/GUIA-RAPIDO-WEGO-INTERTRAVAMENTO.pdf', 'Instruções básicas'],
   ['Nice', 'Intertravamento LN-308 (antigo)', 'https://niceforyou.com/sites/default/files/upload/manuals/30009406-MANUAL-INST-MOD-INTERTRAVAMENTO-LN-308-Rev-01.pdf', 'Modelo anterior, para obras que já têm'],
-  ['Nice', 'WeGo: botão de saída', 'https://niceforyou.com/sites/default/files/2024-07/MANUAL_WEGO_BOTAO_DE_SAIDA.pdf', 'Manual de instalação']
-].map(([marca, titulo, link, nota]) => ({marca, titulo, link, nota}));
+  ['Nice', 'WeGo: botão de saída', 'https://niceforyou.com/sites/default/files/2024-07/MANUAL_WEGO_BOTAO_DE_SAIDA.pdf', 'Manual de instalação'],
+  ['iModulo', 'iPortaria: manual do usuário', 'https://www.scribd.com/document/826758282/Manual-IPortaria', 'Cópia no Scribd, que pode pedir cadastro'],
+  ['iModulo', 'iPortaria: página oficial', 'https://www.imodulo.com.br/software-imodulo.aspx', 'O que cada módulo do sistema faz'],
+  ['iModulo', 'iMonitoramento: manual do usuário', 'https://www.imodulo.com.br/setup/Manual%20iMonitoramento.pdf', 'Instalação, comunicação com o módulo guarita e abertura de portões'],
+  ['FC Access', 'Central de ajuda', 'https://controledeacesso.zendesk.com/hc/pt-br', 'Site oficial. O sistema hoje se chama Superlógica Controle de Acesso.'],
+  ['FC Access', 'Cadastrar controladoras', 'https://controledeacesso.zendesk.com/hc/pt-br/articles/35939806601495-Cadastro-e-associa%C3%A7%C3%A3o-de-controladoras-no-sistema-FC-ACCESS', 'IP, porta e associação ao condomínio'],
+  ['FC Access', 'Fazer backup', 'https://controledeacesso.zendesk.com/hc/pt-br/articles/16146552996247-Como-realizar-backup-no-sistema-FC-Access', 'Manual e automático'],
+  ['FC Access', 'Instalar ou atualizar', 'https://controledeacesso.zendesk.com/hc/pt-br/articles/16162547317655', 'Servidor e computador da portaria']
+].map(([marca, titulo, link, nota]) => link.startsWith('guia:') ? {marca, titulo, link: '', nota, guia: link.slice(5)} : {marca, titulo, link, nota});
+// Guias próprios, resumidos em português dos manuais oficiais que só existem em inglês. [título, itens]; item com "$ " é comando para copiar.
+const GUIAS = {
+  hikradio: {titulo: 'Rádios Hikvision DS-3WF', fonte: 'Resumo dos guias oficiais da Hikvision para a série DS-3WF. Os menus mudam um pouco de modelo para modelo.', partes: [
+    ['Antes de subir', ['AP é o rádio que fica do lado do gravador. CPE (ou Station) é o que fica do lado da câmera.', 'Os rádios vendidos em par já se conectam sozinhos.', 'Configure os dois na bancada antes de instalar.']],
+    ['Ligação', ['Confira na etiqueta e na caixa se o PoE do seu modelo é padrão ou passivo. Os dois existem na linha.', 'Ligue pela fonte ou injetor PoE que vem na caixa, ou pela fonte de 12 V nos modelos que têm essa entrada.', 'Não ligue o CPE no mesmo roteador ou switch do AP com os rádios já pareados: isso cria um loop na rede.']],
+    ['Instalação', ['Vire a frente dos dois rádios (lado do logo) um para o outro, sem nada no meio.', 'Deixe pelo menos 2 m entre um par de rádios e outro.', 'Em área externa, deixe pelo menos 50 cm de distância da parede.', 'Respeite a distância e o ângulo indicados para o modelo.']],
+    ['Ativar pelo navegador', ['IP de fábrica que aparece nos manuais: 192.168.1.35 no AP e 192.168.1.36 no CPE.', 'Coloque o computador na mesma faixa, por exemplo 192.168.1.50, máscara 255.255.255.0.', 'Abra o IP do rádio no navegador e crie a senha. O usuário é admin.', 'Em Wizard, na página Network, escolha um IP livre da obra para cada rádio.']],
+    ['Ativar pelo celular', ['No aplicativo Hik-Partner Pro, toque em SADP. O celular e os rádios precisam estar na mesma rede.', 'Selecione os rádios, toque em Batch Activate e crie a senha.']],
+    ['Parear os dois', ['Escolha um rádio como AP e o outro como CPE ou Station.', 'Use o mesmo nome de rede (SSID) e a mesma senha nos dois.', 'Um AP pode atender mais de um CPE.', 'Nos modelos com chavinhas (DIP), uma define AP ou CPE e a outra define o SSID. O SSID tem que ser igual nos dois.']],
+    ['Luzes', ['PWR verde acesa: ligado. Apagada: sem energia ou energia errada.', 'LAN acesa: cabo conectado. Piscando: passando dados.', 'Sinal com vermelha, amarela e verde acesas: forte.', 'Sinal com vermelha e amarela: normal.', 'Sinal só com a vermelha: fraco. Ajuste a posição e a direção.']],
+    ['Voltar ao padrão de fábrica', ['Segure o botão Reset por 4 segundos. Apaga o IP, a senha e o pareamento.']]]},
+  mikrotik: {titulo: 'MikroTik: primeira configuração', fonte: 'Resumo do manual oficial da MikroTik (RouterOS 7). Em obra já pronta, faça backup antes de mexer.', partes: [
+    ['Ligar e entrar', ['Cabo da internet na porta ether1. Computador em outra porta, da ether2 em diante.', 'Ligue e espere cerca de 1 minuto.', 'Abra o WinBox, vá em Neighbors e dê dois cliques no roteador. Se o IP não abrir, clique no endereço MAC.', 'Usuário admin. A senha está na etiqueta do aparelho. Nos antigos, fica em branco.', 'IP de fábrica: 192.168.88.1.', 'Na primeira vez, mantenha a configuração padrão. Ela já traz firewall, DHCP e NAT.']],
+    ['Internet automática (DHCP)', ['É a mais comum e já vem pronta na ether1. Para conferir se pegou IP, o status tem que ser bound:', '$ /ip/dhcp-client/print where interface=ether1']],
+    ['Internet com IP fixo', ['Troque os números pelos que a operadora passou.', '$ /ip/dhcp-client/disable [find interface=ether1]', '$ /ip/address/add address=203.0.113.100/24 interface=ether1', '$ /ip/route/add gateway=203.0.113.1', '$ /ip/dns/set servers=8.8.8.8']],
+    ['Internet com usuário e senha (PPPoE)', ['$ /interface/pppoe-client add disabled=no interface=ether1 user="USUARIO" password="SENHA" add-default-route=yes use-peer-dns=yes', 'A porta de internet passa a ser pppoe-out1. Coloque ela na lista WAN:', '$ /interface/list/member/add list=WAN interface=pppoe-out1']],
+    ['Testar', ['$ /ping 8.8.8.8 count=3', '$ /ping google.com count=3', 'Se o número responde e o nome não, o problema é o DNS.']],
+    ['Trocar a senha', ['Este comando pede a senha antiga e a nova:', '$ /password', 'Não existe como recuperar senha perdida. Só zerando o aparelho.']],
+    ['Backup', ['No WinBox: Files, depois Backup, e dê um nome.', '$ /system/backup/save name=antes-de-mexer', 'Para voltar: selecione o arquivo em Files e clique em Restore. O roteador reinicia.', 'Baixe o arquivo para o computador.']],
+    ['Cuidados', ['Não apague as regras de firewall que vêm de fábrica.', 'Não abra as portas de gerência para a internet. Para acesso remoto, use VPN, como WireGuard.']]]}
+};
+function abrirGuia(k){
+  const g = GUIAS[k]; if (!g) return;
+  const item = t => t.startsWith('$ ') ? `<li class="cmd"><code>${esc(t.slice(2))}</code><button class="iconbtn" data-act="copy" data-v="${esc(t.slice(2))}" aria-label="Copiar comando">Copiar</button></li>` : `<li>${esc(t)}</li>`;
+  openSheet(g.titulo, `<div class="guia">${g.partes.map(([t, l]) => `<div class="card"><h3>${esc(t)}</h3><ul>${l.map(item).join('')}</ul></div>`).join('')}<p class="hint">${esc(g.fonte)}</p></div>`, null);
+}
 const linkOk = u => { u = String(u || '').trim(); if (!u) return ''; if (!/^[a-z][a-z0-9+.-]*:/i.test(u)) u = 'https://' + u; return /^https?:\/\//i.test(u) ? u : ''; };
 const manuaisTodos = () => (coll('manuais') ? recs('manuais').map(r => ({marca: String(r.marca || '').trim() || 'Outros', titulo: r.titulo || 'Sem nome', link: linkOk(r.link), nota: r.nota || '', id: r.id})) : []).concat(MANUAIS);
 const manualBate = (m, termos) => { const t = semAcento(m.marca + ' ' + m.titulo + ' ' + m.nota), j = t.replace(/[^a-z0-9]/g, ''); return termos.every(x => t.includes(x) || (x.replace(/[^a-z0-9]/g, '') && j.includes(x.replace(/[^a-z0-9]/g, '')))); };
 function linhaManual(m){
   const corpo = `<span class="what"><b class="l2">${esc(m.titulo)}</b><span class="muted" style="display:block">${esc(m.nota || m.marca)}</span></span>`;
-  return `<div class="man">${m.link ? `<a href="${esc(m.link)}" target="_blank" rel="noopener">${corpo}<span class="abrir">Abrir</span></a>` : `<div class="semlink">${corpo}<span class="muted">Sem link</span></div>`}${m.id ? `<button class="iconbtn" data-act="open-rec" data-c="manuais" data-r="${esc(m.id)}" aria-label="Editar ${esc(m.titulo)}">✏️</button>` : ''}</div>`;
+  return `<div class="man">${m.guia ? `<button class="abreguia" data-act="man-guia" data-g="${esc(m.guia)}">${corpo}<span class="abrir">Abrir</span></button>` : m.link ? `<a href="${esc(m.link)}" target="_blank" rel="noopener">${corpo}<span class="abrir">Abrir</span></a>` : `<div class="semlink">${corpo}<span class="muted">Sem link</span></div>`}${m.id ? `<button class="iconbtn" data-act="open-rec" data-c="manuais" data-r="${esc(m.id)}" aria-label="Editar ${esc(m.titulo)}">✏️</button>` : ''}</div>`;
 }
 function renderManuais(){
   header('Manuais', 'Separados por marca', '<button class="iconbtn" data-act="man-add">＋ Novo</button>');
@@ -1391,7 +1429,7 @@ const VOCAB = [
   ['c f t v|cftv', 'CFTV'], ['n v r|nvr', 'NVR'], ['d v r|dvr', 'DVR'], ['p o e', 'PoE'], ['r ?j ?45', 'RJ45'], ['u h f|uhf', 'UHF'], ['v[eê]? ?lan', 'VLAN'], ['i p|ip', 'IP'], ['ips', 'IPs'],
   ['(?:wi|uai) ?-?(?:fi|fai)', 'Wi-Fi'], ['(?:any|ani|eni|ane) ?desk', 'AnyDesk'], ['digi ?fort[ei]?', 'Digifort'], ['(?:wie|vie|wi|vi|ui)gand', 'Wiegand'], ['(?:qr|quer) ?code', 'QR Code'],
   ['(?:patch|pat|pati|pet) ?(?:panel|painel)', 'patch panel'], ['(?:patch|pat|pati|pet) ?corda?', 'patch cord'], ['firme? ?(?:ware|wer|uer)', 'firmware'], ['rel[eê]', 'relé'], ['rel[eê]s', 'relés'], ['bot[aou] ?eira', 'botoeira'],
-  ['p p a|ppa|bpa|b p a', 'PPA'], ['tri ?flex', 'Triflex'], ['jet ?flex', 'Jetflex'], ['(?:m i p|mip) (?:mil|1\\.?000)', 'MIP 1000'], ['s ?1\\.?110 ?g ?-?p ?a', 'S1110G-PA'], ['s ?1\\.?128 ?g ?-?p ?a', 'S1128G-PA'], ['cate? ?(?:6|seis)', 'CAT6']
+  ['p p a|ppa|bpa|b p a', 'PPA'], ['tri ?flex', 'Triflex'], ['(?:i|ai) ?portaria', 'iPortaria'], ['(?:f ?c|efe ?c[eê]) ?(?:access|acess|acces|[aá]cesso?)', 'FC Access'], ['f ?10 ?-?r', 'F10-R'], ['jet ?flex', 'Jetflex'], ['(?:m i p|mip) (?:mil|1\\.?000)', 'MIP 1000'], ['s ?1\\.?110 ?g ?-?p ?a', 'S1110G-PA'], ['s ?1\\.?128 ?g ?-?p ?a', 'S1128G-PA'], ['cate? ?(?:6|seis)', 'CAT6']
 ];
 const escRe = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const reTermo = p => new RegExp('(^|[^\\p{L}\\p{N}])(' + p + ')(?![\\p{L}\\p{N}])', 'giu');
@@ -1620,6 +1658,7 @@ document.addEventListener('click', e => {
     case 'open-rec': if (d.c === 'obras' && !d.edit) go('obra', d.r); else recForm(d.c, d.r); break;
     case 'open-obra': go('obra', d.r); break;
     case 'ir-auto': go('auto'); break;
+    case 'man-guia': abrirGuia(d.g); break;
     case 'man-add': if (!coll('manuais')) { S.collections.push(deepClone(COLL_MAN)); recs('manuais'); save(); } recForm('manuais'); break;
     case 'q-fix': quickCapture.fix(); break;
     case 'q-undo': quickCapture.undo(); break;
