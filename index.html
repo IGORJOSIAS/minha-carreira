@@ -239,7 +239,7 @@ details.tvw summary{font-size:12px;color:var(--text-2);cursor:pointer;margin-top
    Dados ficam no próprio aparelho (localStorage).
    ========================================================= */
 const KEY = 'carreira.v1';
-const APP_VERSION = '1.5';
+const APP_VERSION = '1.6';
 const SEED_PLANO = false; // false = app vazio (seus dados entram pelo backup)
 
 /* ---------- utilidades ---------- */
@@ -804,7 +804,7 @@ const COLL_MAN = {id:'manuais', name:'Meus manuais', icon:'📖', title:'titulo'
   {key:'titulo', label:'Equipamento ou manual', type:'text'}, {key:'marca', label:'Marca', type:'text'}, {key:'link', label:'Link (Drive ou site)', type:'text'}, {key:'nota', label:'Observação', type:'text'}]};
 const IB = 'https://backend.intelbras.com/sites/default/files/', CI = 'https://www.controlid.com.br/', SWI = 'https://manuais-switches.intelbras.com.br/pt-BR/switches/switchNG/';
 const MANUAIS = [
-  ['Control iD', 'iDFace Max: guia rápido', 'https://controlid.com.br/userguide/idface-max-userguide.pdf', 'Fixação, ligação e SecBox (MAE). SecBox feita antes de julho de 2024 não serve no Max.'],
+  ['Control iD', 'iDFace Max (IDMax): guia rápido', 'https://controlid.com.br/userguide/idface-max-userguide.pdf', 'Fixação, ligação e SecBox (MAE). SecBox feita antes de julho de 2024 não serve no Max.'],
   ['Control iD', 'iDFace: guia rápido', CI + 'userguide/idface.pdf', 'Ligação do SecBox (MAE), fechadura e fonte'],
   ['Control iD', 'SecBox: configuração no iDFace', CI + 'docs/idface-pt/acesso/acesso/', 'Tempo de abertura e sensor de porta'],
   ['Control iD', 'iDUHF (TAG): guia rápido', CI + 'userguide/iduhf.pdf', 'Pinos e esquemas de ligação'],
@@ -822,9 +822,20 @@ const MANUAIS = [
   ['Intelbras', 'Nobreak ATTIV 600 e 700 VA', IB + '2026-01/Manual_ATTIV_600VA_700VA_01-26_site.pdf', 'Manual do usuário'],
   ['Intelbras', 'Protetor EPE 2008', IB + '2026-03/Manual_EPE_2003_2005_2008_01-26_site_atualizado%201.pdf', 'Manual do usuário'],
   ['Intelbras', 'Conversor de fibra KGSD 1120 A e B', 'https://www.dicomp.com.br/downloads/materiais_apoio/datasheet/11137-2.pdf', 'Guia Intelbras, cópia no site do distribuidor Dicomp'],
+  ['Intelbras', 'Defense IA 4.0', 'https://www.intelbras.com/pt-br/software-profissional-de-videomonitoramento-defense-ia-40', 'Página oficial, com o manual e a migração da versão 3'],
+  ['Intelbras', 'Defense IA 3.2', IB + '2025-04/manual-defense-3.2_0.pdf', 'Manual do usuário'],
+  ['Intelbras', 'Defense IA Lite 3.2', IB + '2025-02/Manual_Defense_Lite_01-25_site%202.pdf', 'Manual do usuário'],
+  ['Intelbras', 'Leitor de TAG LE 170', IB + '2026-09/Manual_LE_170_01-26_site_0.pdf', 'Manual do usuário, leitor veicular UHF'],
+  ['Intelbras', 'Leitor de TAG LE 150 EP', IB + '2019-03/Manual_LE_150_EP_portugues_01-19_site.pdf', 'Manual do usuário, leitor veicular UHF'],
+  ['Intelbras', 'Controlador de TAG SS 3710 UHF', IB + '2026-01/Manual_SS_3710_UHF_01-26_site_0.pdf', 'Manual do usuário, controle veicular'],
+  ['Intelbras', 'TAG veicular TH 3020 UHF', IB + '2019-04/Manual_TH_3020_UHF.pdf', 'Como colar e cadastrar a etiqueta'],
+  ['Intelbras', 'NVR NVD 1404, 1408 e 1416', IB + '2026-12/Manual_NVD_1404_1408_02-26_site_0.pdf', 'Manual do usuário, inclui os modelos P'],
+  ['Intelbras', 'NVR NVD 3316 e 3332', IB + '2025-05/Manual_NVD_3316_3332_05-25_0.pdf', 'Manual do usuário'],
+  ['Intelbras', 'Fonte EF 1203', IB + '2025-07/Manual_EF_1203_01-25_site.pdf', 'Manual do usuário'],
   ['MikroTik', 'Primeira configuração', 'https://manual.mikrotik.com/docs/getting-started/first-time-configuration', 'Site oficial, em inglês'],
   ['MikroTik', 'RouterOS: guia inicial', 'https://manual.mikrotik.com/docs/getting-started/', 'Backup, atualização e segurança. Em inglês.'],
   ['Hikvision', 'NVR: manual do usuário', 'https://www.hikvision.com/content/dam/hikvision/pt-br/data-sheets/ManualdoUsuario-NVR-DeepinMind.pdf', 'Linha DeepinMind. Em outro modelo, os menus podem mudar.'],
+  ['Hikvision', 'NVR série 76-E: guia rápido', 'https://www.hikvision.com/content/dam/hikvision/en/support/regional-materials/africa/Quick%20Start%20Guide%20of%20NVR_76-E%20Series_V3.4.6_20161025_PT.pdf', 'Inclui adicionar câmera IP. Em português, versão de 2016.'],
   ['PPA', 'Central Agility Legero', 'https://mediah.ppa.com.br/files/P31059_Central_AgilityLegero_REV6_1681731923995.pdf', 'Inclui gravar controle. Confira o modelo na placa.'],
   ['PPA', 'Central Triflex Full Range', 'https://media.ppa.com.br/files/P30906_Manual_Triflex_Full_Range_REV10_1770812221431.pdf', 'Confira o modelo na placa.'],
   ['Nice', 'WeGo: botão de saída', 'https://niceforyou.com/sites/default/files/2024-07/MANUAL_WEGO_BOTAO_DE_SAIDA.pdf', 'Manual de instalação']
