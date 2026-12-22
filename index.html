@@ -49,6 +49,15 @@ nav.tabs button .ic,nav.tabs a .ic{font-size:22px;line-height:1;filter:grayscale
 nav.tabs button.on{color:var(--accent)}
 nav.tabs button.on .ic{filter:none;opacity:1}
 nav.tabs button.qbtn{color:var(--accent);font-weight:600}
+.man{display:flex;align-items:center;gap:6px;border-top:1px solid var(--line)}
+.man:first-child{border-top:0}
+.man a,.man .semlink{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:11px 0;color:inherit;text-decoration:none}
+.man .what{flex:1;min-width:0}
+.man .abrir{color:var(--accent);font-weight:600;font-size:14px}
+.fixmsg{display:flex;align-items:center;gap:10px;font-size:14px;margin:0 4px 10px}
+details .search{background:var(--bg);box-shadow:none}
+.fixmsg span{flex:1;min-width:0;overflow-wrap:anywhere}
+.fixmsg .btn{width:auto;margin:0;padding:8px 12px;font-size:14px}
 nav.tabs .qic{width:52px;height:52px;margin-top:-22px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 4px 14px rgba(37,125,224,.35);border:3px solid var(--bg)}
 .qtext{width:100%;min-height:110px;border:0;border-radius:14px;background:var(--surface);box-shadow:var(--shadow);padding:14px;font-size:18px;line-height:1.35;resize:vertical;outline:none}
 .mic{width:100%;border:0;border-radius:14px;padding:16px;margin:10px 0;font-size:17px;font-weight:650;background:var(--accent);color:var(--accent-ink);cursor:pointer}
@@ -215,7 +224,7 @@ details.tvw summary{font-size:12px;color:var(--text-2);cursor:pointer;margin-top
   <button data-tab="topo"><span class="ic">🌐</span>Topologia</button>
   <button data-act="quick" class="qbtn" aria-label="Registro rápido"><span class="qic">🎤</span>Registrar</button>
   <a href="https://claude.ai/artifact/7neG5o7DVWeuAktHbwHiJd" target="_blank" rel="noopener"><span class="ic">📋</span>One Page</a>
-  <button data-tab="auto"><span class="ic">⚡</span>Automações</button>
+  <button data-tab="manuais"><span class="ic">📖</span>Manuais</button>
   <button data-tab="mais"><span class="ic">⚙️</span>Mais</button>
 </nav>
 <div class="scrim" id="scrim"></div>
@@ -230,7 +239,7 @@ details.tvw summary{font-size:12px;color:var(--text-2);cursor:pointer;margin-top
    Dados ficam no próprio aparelho (localStorage).
    ========================================================= */
 const KEY = 'carreira.v1';
-const APP_VERSION = '1.4';
+const APP_VERSION = '1.5';
 const SEED_PLANO = false; // false = app vazio (seus dados entram pelo backup)
 
 /* ---------- utilidades ---------- */
@@ -657,13 +666,14 @@ function header(title, sub, actions){
   $('#hdr-actions').innerHTML = actions || '';
 }
 function render(){
-  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === (tab === 'obra' ? 'listas' : tab)));
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === (tab === 'obra' ? 'listas' : tab === 'auto' ? 'mais' : tab)));
   const m = $('#main');
   if (tab === 'painel') m.innerHTML = renderPainel();
   else if (tab === 'obra') m.innerHTML = renderObra(view);
   else if (tab === 'topo') m.innerHTML = renderTopo();
   else if (tab === 'listas') m.innerHTML = view ? renderLista(view) : renderListas();
   else if (tab === 'auto') m.innerHTML = renderAuto();
+  else if (tab === 'manuais') m.innerHTML = renderManuais();
   else m.innerHTML = renderMais();
 }
 
@@ -780,11 +790,61 @@ function renderBusca(q){
     if (!achados.length) continue; total += achados.length;
     h += `<div class="section-title">${esc(c.icon)} ${esc(c.name)} · ${achados.length}</div><div class="card">` + achados.slice(0, 15).map(r => linhaItem(r, c, lf ? nomeObra(r[lf.key]) : '')).join('') + (achados.length > 15 ? `<p class="hint" style="margin:8px 0 0">Mostrando 15 de ${achados.length}. Escreva mais para filtrar.</p>` : '') + '</div>';
   }
+  const mans = manuaisTodos().filter(m => manualBate(m, termos));
+  if (mans.length) { total += mans.length; h += `<div class="section-title">📖 Manuais · ${mans.length}</div><div class="card">${mans.map(linhaManual).join('')}</div>`; }
   return total ? h : '<div class="empty">Nada encontrado.</div>';
 }
 function linhaItem(r, c, extra){
   const info = [r.codigo, extra, r.setor, r.data ? fmtD(r.data) : '', r.situacao || r.resultado || r.resumo].filter(Boolean).join(' · ');
   return `<div class="obra-row" data-act="open-rec" data-c="${c.id}" data-r="${r.id}"><div class="what"><b class="l2">${esc(recTitle(r, c))}</b><div class="muted">${esc(info)}</div></div>${r.ip ? `<button class="ipbtn" data-act="copy" data-v="${esc(r.ip)}" aria-label="Copiar IP">${esc(r.ip)}</button>` : ''}</div>`;
+}
+
+/* ---------- manuais (links dos fabricantes + os que você adicionar) ---------- */
+const COLL_MAN = {id:'manuais', name:'Meus manuais', icon:'📖', title:'titulo', fields:[
+  {key:'titulo', label:'Equipamento ou manual', type:'text'}, {key:'marca', label:'Marca', type:'text'}, {key:'link', label:'Link (Drive ou site)', type:'text'}, {key:'nota', label:'Observação', type:'text'}]};
+const IB = 'https://backend.intelbras.com/sites/default/files/', CI = 'https://www.controlid.com.br/', SWI = 'https://manuais-switches.intelbras.com.br/pt-BR/switches/switchNG/';
+const MANUAIS = [
+  ['Control iD', 'iDFace Max: guia rápido', 'https://controlid.com.br/userguide/idface-max-userguide.pdf', 'Fixação, ligação e SecBox (MAE). SecBox feita antes de julho de 2024 não serve no Max.'],
+  ['Control iD', 'iDFace: guia rápido', CI + 'userguide/idface.pdf', 'Ligação do SecBox (MAE), fechadura e fonte'],
+  ['Control iD', 'SecBox: configuração no iDFace', CI + 'docs/idface-pt/acesso/acesso/', 'Tempo de abertura e sensor de porta'],
+  ['Control iD', 'iDUHF (TAG): guia rápido', CI + 'userguide/iduhf.pdf', 'Pinos e esquemas de ligação'],
+  ['Control iD', 'iDUHF Lite (TAG): guia rápido', CI + 'userguide/iduhf-lite.pdf', 'Pinos e esquemas de ligação'],
+  ['Control iD', 'iDUHF e Lite: resolver problemas', CI + 'userguide/iDUHF-e-iDUHF-Lite-Guia-rapido-para-resolucao-de-problemas-comuns.pdf', 'Defeitos comuns'],
+  ['Intelbras', 'Switch S1110G-PA', SWI + 'S1110G-PA/guia.html', 'Guia de instalação, 10 portas PoE'],
+  ['Intelbras', 'Switch S1128G-PA', SWI + 'S1128G-PA/guia.html', 'Guia de instalação, 28 portas PoE'],
+  ['Intelbras', 'Câmeras VIPC 1230 B G2 e D G2', IB + '2026-04/Manual_VIPC_1230_BD_G2_02-26_site%20v7.pdf', 'Manual do usuário, bullet e dome'],
+  ['Intelbras', 'Interfonia MIP 1000', IB + '2021-06/Manual_MIP1000_portugues_01-21_site.pdf', 'Manual do usuário'],
+  ['Intelbras', 'Interfonia MIP 1000 IP', IB + '2026-09/Manual_MIP1000_IP_03-26_site_1.pdf', 'Manual do usuário. Confira se o seu é o modelo IP.'],
+  ['Intelbras', 'Fonte FA 1220S', 'https://www.intelbras.com/pt-br/ajuda-download/faq/fonte-de-alimentacao-ininterrupta-fa-1220-s-sem-bateria', 'Página oficial, com guia de instalação e vídeos'],
+  ['Intelbras', 'Fonte FA 1220S Mini', IB + '2025-12/Guia_FA_1220S_Mini_02-25_site.pdf', 'Guia de instalação'],
+  ['Intelbras', 'Eletroímã FE 10300', IB + '2024-08/Guia_FE_10300_02-24_site.pdf', 'Guia do usuário'],
+  ['Intelbras', 'Botoeira BT 4000', IB + '2022-12/Guia_BT_4000_bilingue_01-22_site.pdf', 'Guia de instalação'],
+  ['Intelbras', 'Nobreak ATTIV 600 e 700 VA', IB + '2026-01/Manual_ATTIV_600VA_700VA_01-26_site.pdf', 'Manual do usuário'],
+  ['Intelbras', 'Protetor EPE 2008', IB + '2026-03/Manual_EPE_2003_2005_2008_01-26_site_atualizado%201.pdf', 'Manual do usuário'],
+  ['Intelbras', 'Conversor de fibra KGSD 1120 A e B', 'https://www.dicomp.com.br/downloads/materiais_apoio/datasheet/11137-2.pdf', 'Guia Intelbras, cópia no site do distribuidor Dicomp'],
+  ['MikroTik', 'Primeira configuração', 'https://manual.mikrotik.com/docs/getting-started/first-time-configuration', 'Site oficial, em inglês'],
+  ['MikroTik', 'RouterOS: guia inicial', 'https://manual.mikrotik.com/docs/getting-started/', 'Backup, atualização e segurança. Em inglês.'],
+  ['Hikvision', 'NVR: manual do usuário', 'https://www.hikvision.com/content/dam/hikvision/pt-br/data-sheets/ManualdoUsuario-NVR-DeepinMind.pdf', 'Linha DeepinMind. Em outro modelo, os menus podem mudar.'],
+  ['PPA', 'Central Agility Legero', 'https://mediah.ppa.com.br/files/P31059_Central_AgilityLegero_REV6_1681731923995.pdf', 'Inclui gravar controle. Confira o modelo na placa.'],
+  ['PPA', 'Central Triflex Full Range', 'https://media.ppa.com.br/files/P30906_Manual_Triflex_Full_Range_REV10_1770812221431.pdf', 'Confira o modelo na placa.'],
+  ['Nice', 'WeGo: botão de saída', 'https://niceforyou.com/sites/default/files/2024-07/MANUAL_WEGO_BOTAO_DE_SAIDA.pdf', 'Manual de instalação']
+].map(([marca, titulo, link, nota]) => ({marca, titulo, link, nota}));
+const linkOk = u => { u = String(u || '').trim(); if (!u) return ''; if (!/^[a-z][a-z0-9+.-]*:/i.test(u)) u = 'https://' + u; return /^https?:\/\//i.test(u) ? u : ''; };
+const manuaisTodos = () => (coll('manuais') ? recs('manuais').map(r => ({marca: String(r.marca || '').trim() || 'Outros', titulo: r.titulo || 'Sem nome', link: linkOk(r.link), nota: r.nota || '', id: r.id})) : []).concat(MANUAIS);
+const manualBate = (m, termos) => { const t = semAcento(m.marca + ' ' + m.titulo + ' ' + m.nota), j = t.replace(/[^a-z0-9]/g, ''); return termos.every(x => t.includes(x) || (x.replace(/[^a-z0-9]/g, '') && j.includes(x.replace(/[^a-z0-9]/g, '')))); };
+function linhaManual(m){
+  const corpo = `<span class="what"><b class="l2">${esc(m.titulo)}</b><span class="muted" style="display:block">${esc(m.nota || m.marca)}</span></span>`;
+  return `<div class="man">${m.link ? `<a href="${esc(m.link)}" target="_blank" rel="noopener">${corpo}<span class="abrir">Abrir</span></a>` : `<div class="semlink">${corpo}<span class="muted">Sem link</span></div>`}${m.id ? `<button class="iconbtn" data-act="open-rec" data-c="manuais" data-r="${esc(m.id)}" aria-label="Editar ${esc(m.titulo)}">✏️</button>` : ''}</div>`;
+}
+function renderManuais(){
+  header('Manuais', 'Separados por marca', '<button class="iconbtn" data-act="man-add">＋ Novo</button>');
+  const termos = semAcento(filter.q).split(/\s+/).filter(Boolean), g = new Map();
+  manuaisTodos().filter(m => manualBate(m, termos)).forEach(m => { const k = semAcento(m.marca); if (!g.has(k)) g.set(k, {nome: m.marca, l: []}); g.get(k).l.push(m); });
+  const ofic = [...new Set(MANUAIS.map(m => m.marca))]; ofic.forEach(n => { const x = g.get(semAcento(n)); if (x) x.nome = n; });
+  let h = `<input class="search" type="search" placeholder="Buscar modelo ou marca" value="${esc(filter.q)}" data-in="search">`;
+  for (const {nome, l} of g.values()) h += `<div class="section-title">${esc(nome)} · ${l.length}</div><div class="card">${l.map(linhaManual).join('')}</div>`;
+  if (!g.size) h += '<div class="empty">Nenhum manual encontrado.</div>';
+  return h + '<p class="hint" style="margin:14px 4px">Os manuais abrem pela internet. Para usar sem sinal, abra o manual, toque em Compartilhar e salve em Arquivos ou no Google Drive. Depois você pode colocar o link do Drive aqui em "Novo".</p>';
 }
 
 /* ---------- topologia ---------- */
@@ -1014,6 +1074,7 @@ function renderMais(){
     <p class="hint" style="margin:10px 2px 0">O backup gera um arquivo .json e abre o menu de compartilhar do iPhone. Escolha "Salvar em Arquivos" e a pasta do Google Drive, ou envie para você mesmo. Não precisa de login.</p>
   </div>
   <div class="section-title">Ferramentas</div><div class="card">
+    <button class="btn" data-act="ir-auto">⚡ Automações e avisos</button>
     <button class="btn" data-act="report">✉️ E-mail do trimestre ao coordenador</button>
     <button class="btn" data-act="ics">📅 Mandar as datas para o Calendário do iPhone</button>
     <button class="btn" data-act="csv">📄 Exportar uma lista em CSV (Excel)</button>
@@ -1271,6 +1332,43 @@ function parseQuick(text){
   P.tipo = /pendencia|falt(a|ou|ando)|ficou pra|ficou para|voltar/.test(n) ? 'Pendência' : /\bmaterial|cabo|comprar|pedir|conector|caixa|rack\b/.test(n) ? 'Material' : /problema|defeito|erro|queimad|nao funciona|travou|sem sinal/.test(n) ? 'Problema' : /\bretorno|chamado\b/.test(n) ? 'Retorno' : 'Avanço';
   return P;
 }
+/* ---------- correção do ditado (regras e vocabulário, tudo no aparelho) ---------- */
+// Cada linha: como o ditado costuma escrever → como deve ficar. Sem "lookbehind", que iPhones antigos não entendem.
+const VOCAB = [
+  ['intel ?br[aá][sz]|inteubr[aá]s|entelbr[aá]s', 'Intelbras'], ['controle? ?id|controle? aidi|control ide', 'Control iD'],
+  ['(?:id|ide|aidi|i d) ?face m[aá]x', 'iDFace Max'], ['(?:id|ide|aidi|i d) ?face', 'iDFace'], ['(?:s[eé]c|sek|cec|seque|sexy) ?boxe?', 'SecBox'],
+  ['m[iy][ck]ro ?ti(?:k|c|ck|que)|mikrotik', 'MikroTik'], ['(?:hi[ck]|hick|hique|hike|hiki|rick|rike) ?vision', 'Hikvision'],
+  ['eletro ?[ií]m[aã]s|eletro ?irm[aã]s', 'eletroímãs'], ['eletro ?[ií]m[aã]|eletro ?irm[aã]', 'eletroímã'],
+  ['no ?breaks', 'nobreaks'], ['no ?(?:break|brake|breque)', 'nobreak'], ['swich|switche|sui(?:tch|tche|che|ch)', 'switch'],
+  ['c f t v|cftv', 'CFTV'], ['n v r|nvr', 'NVR'], ['d v r|dvr', 'DVR'], ['p o e', 'PoE'], ['r ?j ?45', 'RJ45'], ['u h f|uhf', 'UHF'], ['v[eê]? ?lan', 'VLAN'], ['i p|ip', 'IP'], ['ips', 'IPs'],
+  ['(?:wi|uai) ?-?(?:fi|fai)', 'Wi-Fi'], ['(?:any|ani|eni|ane) ?desk', 'AnyDesk'], ['digi ?fort[ei]?', 'Digifort'], ['(?:wie|vie|wi|vi|ui)gand', 'Wiegand'], ['(?:qr|quer) ?code', 'QR Code'],
+  ['(?:patch|pat|pati|pet) ?(?:panel|painel)', 'patch panel'], ['(?:patch|pat|pati|pet) ?corda?', 'patch cord'], ['firme? ?(?:ware|wer|uer)', 'firmware'], ['rel[eê]', 'relé'], ['rel[eê]s', 'relés'], ['bot[aou] ?eira', 'botoeira'],
+  ['p p a|ppa', 'PPA'], ['(?:m i p|mip) (?:mil|1\\.?000)', 'MIP 1000'], ['s ?1\\.?110 ?g ?-?p ?a', 'S1110G-PA'], ['s ?1\\.?128 ?g ?-?p ?a', 'S1128G-PA'], ['cate? ?(?:6|seis)', 'CAT6']
+];
+const escRe = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const reTermo = p => new RegExp('(^|[^\\p{L}\\p{N}])(' + p + ')(?![\\p{L}\\p{N}])', 'giu');
+const VOCAB_RE = VOCAB.map(([p, r]) => [reTermo(p), r]);
+const OBRA_COMUM = new Set(['parque','jardim','centro','condominio','residencial','edificio','predio','torre','bloco','portaria','garagem','reserva','villa','grande']);
+const somDe = s => norm(s).replace(/ph/g, 'f').replace(/([^cln]|^)h/g, '$1').replace(/y/g, 'i').replace(/z/g, 's').replace(/(.)\1+/g, '$1');
+function corrigir(txt){
+  const trocas = [], urls = []; let t = String(txt || '').replace(/https?:\/\/\S+/gi, u => '\uE000' + (urls.push(u) - 1) + '\uE001');
+  const troca = (re, por) => { t = t.replace(re, (m, a, b) => { if (b.toLowerCase() === por) return m; if (b !== por && !trocas.some(x => x[0] === b && x[1] === por)) trocas.push([b, por]); return a + por; }); };
+  (S.meta.vocab || []).forEach(v => troca(reTermo(escRe(v.de).replace(/\s+/g, '\\s+')), v.para));
+  // IP falado: só junta quando são 4 números válidos. Nunca adivinha número.
+  const ip = (m, a, ...o) => { const n = o.slice(0, 4); if (n.some(x => Number(x) > 255)) return m; const r = n.join('.'); const b = m.slice(a.length); if (b !== r) trocas.push([b, r]); return a + r; };
+  const pt = '\\s*(?:ponto|\\.)\\s*', oc = '(\\d{1,3})';
+  t = t.replace(new RegExp('(^|[^\\d.])' + [oc, oc, oc, oc].join(pt) + '(?![\\d])', 'gi'), ip).replace(/(^|[^\d.])(192) (168) (\d{1,3}) (\d{1,3})(?!\d)/g, ip);
+  VOCAB_RE.forEach(([re, por]) => troca(re, por));
+  t = t.replace(/((?:switch|portas?|injetor|alimentação|via|câmeras?)\s+)poe(?![\p{L}\p{N}])/giu, '$1PoE');
+  // Nomes das obras cadastradas, pelo som (ex.: sem acento ou com letra dobrada).
+  const nomes = new Map(); recs('obras').forEach(o => String(o.obra || '').split(/[^\p{L}\p{N}]+/u).forEach(w => { if (w.length >= 4 && !/\d/.test(w) && !OBRA_COMUM.has(norm(w))) nomes.set(somDe(w), w); }));
+  if (nomes.size) t = t.replace(/\p{L}{4,}/gu, w => { const n = nomes.get(somDe(w)); if (n && n !== w) { if (norm(n) !== norm(w)) trocas.push([w, n]); return n; } return w; });
+  // Pontuação falada. "Ponto" sozinho e "dois pontos" ficam como estão: podem ser ponto de rede.
+  t = t.replace(/(\d)\s+vírgula\s+(\d)/gi, '$1,$2').replace(/\s*(^|\s)vírgula(?![\p{L}\p{N}])/giu, ',').replace(/\s*(^|\s)ponto final(?![\p{L}\p{N}])/giu, '.').replace(/\s*(^|\s)ponto de interrogação(?![\p{L}\p{N}])/giu, '?').replace(/\s*(^|\s)(?:nova linha|novo parágrafo)(?![\p{L}\p{N}])[ \t]*/giu, '\n');
+  t = t.replace(/(^|\s)(de|da|do|na|no|que|com|em|um|uma|para|pra|o|e)(?:\s+\2)+(?=\s)/gi, '$1$2');
+  t = t.replace(/[ \t]{2,}/g, ' ').replace(/[ \t]+([,.;!?])(?=\s|$)/g, '$1').replace(/(^|[.!?]\s+|\n)(\p{Ll})(?!D\p{Lu})/gu, (m, a, b) => a + b.toUpperCase());
+  return {t: t.replace(/\uE000(\d+)\uE001/g, (m, i) => urls[i]).trim(), trocas};
+}
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let recog = null;
 function quickCapture(linkId){
@@ -1299,11 +1397,17 @@ function quickCapture(linkId){
     if (li.length) h += `<ul>${li.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
     $('#q_prev').innerHTML = h;
   };
-  const body = `<textarea class="qtext" id="q_text" placeholder="Fale ou escreva do seu jeito.&#10;Ex.: Pendência no Parque: faltou câmera do bloco B"></textarea>
+  const body = `<textarea class="qtext" id="q_text" lang="pt-BR" spellcheck="true" autocorrect="on" autocapitalize="sentences" placeholder="Fale ou escreva do seu jeito.&#10;Ex.: Pendência no Parque: faltou câmera do bloco B"></textarea>
     ${SR ? `<button class="mic" id="q_mic" data-act="q-mic">🎤 Toque e fale</button>` : `<p class="hint" style="margin:8px 4px">Para ditar, toque no 🎤 do teclado do iPhone.</p>`}
+    <button class="btn" data-act="q-fix" style="margin:0 0 8px">✨ Corrigir o texto</button>
+    <div id="q_fix" role="status"></div>
     <div class="chips">${['Pendência: ', 'Material: ', 'Problema: ', '12 câmeras, 6 horas na obra ', 'Entreguei a obra ', 'Estudei 45 min de CCNA', 'Conquista: ', 'Nova obra '].map(t => `<button class="chip" data-act="q-ins" data-v="${esc(t)}">${esc(t.trim().replace(/:$/, ''))}</button>`).join('')}</div>
-    <div class="prev" id="q_prev"></div>`;
+    <div class="prev" id="q_prev"></div>
+    <details class="card" style="margin-top:12px"><summary>📖 Ensinar uma palavra ao ditado</summary>
+      <input class="search" id="q_de" placeholder="O ditado escreve assim" autocapitalize="off" autocorrect="off" style="margin:10px 0 8px"><input class="search" id="q_para" placeholder="O certo é assim" autocorrect="off" style="margin:0 0 8px">
+      <button class="btn" data-act="q-teach">Ensinar</button><div id="q_voc"></div></details>`;
   openSheet('Registro rápido', body, () => {
+    if (recog && falado) { const c = corrigir(falado); ta.value = base + c.t; }
     const text = getIn('q_text').trim(); const d = forced || P.dest;
     if (!text && d !== 'obranum') { toast('Fale ou escreva algo'); return false; }
     const oid = getIn('q_obra') || null; if (oid) S.meta.lastObra = oid;
@@ -1317,20 +1421,28 @@ function quickCapture(linkId){
     if (recog) try { recog.stop(); } catch(_) {}
     save(); toast(msg); fireNewAlerts();
   }, 'Salvar');
-  const ta = $('#q_text');
+  const ta = $('#q_text'); let base = '', falado = '', antes = null;
+  const aviso = (trocas, mudou) => { const e = $('#q_fix'); if (e) e.innerHTML = mudou ? `<div class="fixmsg"><span>✨ ${trocas.length ? 'Corrigi: ' + trocas.slice(0, 6).map(([a, b]) => `${esc(a)} → <b>${esc(b)}</b>`).join(', ') + (trocas.length > 6 ? ` e mais ${trocas.length - 6}` : '') : 'Ajustei a pontuação e as maiúsculas'}</span><button class="btn" data-act="q-undo">Desfazer</button></div>` : ''; };
+  const troque = (ini, bruto) => { const c = corrigir(bruto), novo = ini + c.t, velho = ini + bruto; const mudou = novo.trim() !== velho.trim(); antes = mudou ? velho : null; ta.value = novo; upd(); aviso(c.trocas, mudou); return mudou; };
+  const vocLista = () => { $('#q_voc').innerHTML = (S.meta.vocab || []).map((v, i) => `<div class="list-item"><span>${esc(v.de)} → <b>${esc(v.para)}</b></span><button class="iconbtn" data-act="q-forget" data-i="${i}" aria-label="Esquecer ${esc(v.de)}">✕</button></div>`).join(''); };
   const upd = () => { P = parseQuick(ta.value); if (!linkId && !obraSel && !P.obra && S.meta.lastObra && recs('obras').some(o => o.id === S.meta.lastObra)) P.obra = recs('obras').find(o => o.id === S.meta.lastObra); preview(); };
-  ta.addEventListener('input', () => { forced = null; upd(); });
+  ta.addEventListener('input', () => { forced = null; antes = null; aviso([], false); upd(); });
+  quickCapture.fix = () => { if (recog) return toast('Termine de falar primeiro'); if (!ta.value.trim()) return toast('Fale ou escreva algo'); if (!troque('', ta.value)) toast('Não achei nada para corrigir'); };
+  quickCapture.undo = () => { if (antes == null) return; ta.value = antes; antes = null; aviso([], false); upd(); };
+  quickCapture.teach = () => { const de = getIn('q_de').trim(), para = getIn('q_para').trim(); if (!de || !para) return toast('Preencha os dois campos'); S.meta.vocab = (S.meta.vocab || []).filter(v => norm(v.de) !== norm(de)).concat({de, para}); save(); $('#q_de').value = $('#q_para').value = ''; vocLista(); toast('Aprendi: ' + para); };
+  quickCapture.forget = i => { S.meta.vocab.splice(i, 1); save(); vocLista(); };
+  vocLista();
   $('#sh-body').oninput = null;
   $('#sh-body').onchange = e => { if (e.target.id === 'q_obra') obraSel = e.target.value; if (e.target.id === 'q_nome') novoNome = e.target.value; };
   quickCapture.setDest = v => { forced = v; preview(); };
-  quickCapture.ins = v => { ta.value = (ta.value && !/\s$/.test(ta.value) ? ta.value + ' ' : ta.value) + v; ta.focus(); forced = null; upd(); };
+  quickCapture.ins = v => { antes = null; aviso([], false); ta.value = (ta.value && !/\s$/.test(ta.value) ? ta.value + ' ' : ta.value) + v; ta.focus(); forced = null; upd(); };
   quickCapture.mic = btn => {
     if (recog) { try { recog.stop(); } catch(_) {} return; }
     recog = new SR(); recog.lang = 'pt-BR'; recog.interimResults = true; recog.continuous = false;
-    const base = ta.value ? ta.value.replace(/\s*$/, ' ') : '';
-    recog.onresult = ev => { let t = ''; for (const r of ev.results) t += r[0].transcript; ta.value = base + t; forced = null; upd(); };
+    base = ta.value ? ta.value.replace(/\s*$/, ' ') : ''; falado = ''; antes = null; aviso([], false);
+    recog.onresult = ev => { let t = ''; for (const r of ev.results) t += r[0].transcript; falado = t; ta.value = base + t; forced = null; upd(); };
     recog.onerror = ev => { toast(ev.error === 'not-allowed' ? 'Permita o microfone nas configurações do Safari' : 'O ditado do app precisa de internet. Use o 🎤 do teclado.'); };
-    recog.onend = () => { recog = null; btn.classList.remove('rec'); btn.textContent = '🎤 Toque e fale'; };
+    recog.onend = () => { recog = null; if (falado && ta.isConnected && $('#sheet').classList.contains('on') && ta.value === base + falado) troque(base, falado); falado = ''; btn.classList.remove('rec'); btn.textContent = '🎤 Toque e fale'; };
     try { recog.start(); btn.classList.add('rec'); btn.textContent = '⏹ Ouvindo… toque para parar'; } catch(_) { recog = null; }
   };
   upd();
@@ -1459,6 +1571,12 @@ document.addEventListener('click', e => {
     case 'new-rec': recForm(d.c); break;
     case 'open-rec': if (d.c === 'obras' && !d.edit) go('obra', d.r); else recForm(d.c, d.r); break;
     case 'open-obra': go('obra', d.r); break;
+    case 'ir-auto': go('auto'); break;
+    case 'man-add': if (!coll('manuais')) { S.collections.push(deepClone(COLL_MAN)); recs('manuais'); save(); } recForm('manuais'); break;
+    case 'q-fix': quickCapture.fix(); break;
+    case 'q-undo': quickCapture.undo(); break;
+    case 'q-teach': quickCapture.teach(); break;
+    case 'q-forget': quickCapture.forget(Number(d.i)); break;
     case 'topo-obra': topoObraId = d.r; render(); window.scrollTo(0, 0); break;
     case 'topo-add': topoNova(); break;
     case 'topo-modo': topoModo = d.m; render(); break;
