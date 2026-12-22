@@ -245,7 +245,7 @@ details.tvw summary{font-size:12px;color:var(--text-2);cursor:pointer;margin-top
    Dados ficam no próprio aparelho (localStorage).
    ========================================================= */
 const KEY = 'carreira.v1';
-const APP_VERSION = '1.16';
+const APP_VERSION = '1.17';
 const SEED_PLANO = false; // false = app vazio (seus dados entram pelo backup)
 
 /* ---------- utilidades ---------- */
@@ -424,7 +424,8 @@ function seed(){
       {key:'tri', label:'Trimestre', type:'choice', options:['T1','T2','T3','T4','2028']},
       {key:'status', label:'Status', type:'choice', options:['A fazer','Em andamento','Concluído']},
       {key:'custo', label:'Custo (R$)', type:'number'},
-      {key:'onde', label:'Onde', type:'text'}
+      {key:'onde', label:'Onde', type:'text'},
+      {key:'data', label:'Data do certificado', type:'date'}, {key:'carga', label:'Carga horária (h)', type:'number'}, {key:'registro', label:'Código do certificado', type:'text'}, {key:'link', label:'Certificado (link do Drive)', type:'text'}, {key:'notas', label:'Notas', type:'longtext'}
     ]},
     {id:'ideias', name:'Ideias e conquistas', icon:'💡', title:'titulo', fields:[
       {key:'titulo', label:'Título', type:'text'},
@@ -505,6 +506,7 @@ function migrate(){
     S.meta.schema = 2;
   }
   if (ATHENEE) { mergePkg(ATHENEE); S.meta.athenee = 1; }
+  const cu = coll('cursos'); if (cu) for (const f of [{key:'data', label:'Data do certificado', type:'date'}, {key:'carga', label:'Carga horária (h)', type:'number'}, {key:'registro', label:'Código do certificado', type:'text'}, {key:'link', label:'Certificado (link do Drive)', type:'text'}, {key:'notas', label:'Notas', type:'longtext'}]) if (!fld(cu, f.key)) cu.fields.push(f);
   const cs = fld(coll('cronograma'), 'situacao'); if (cs && cs.options) for (const o of ['Não iniciado','Aguardando material','Bloqueado']) if (!cs.options.includes(o)) cs.options.push(o);
 }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
@@ -819,6 +821,7 @@ const MANUAIS = [
   ['Control iD', 'iDSecure: dispositivos e regras de acesso', CI + 'docs/idsecure-pt/acesso/', 'Versão instalada no computador'],
   ['Control iD', 'iDSecure Cloud: dispositivos', 'https://idsecure.com.br/site/pt/acesso/dispositivos.html', 'Versão em nuvem. Cadastrar facial, TAG e outros.'],
   ['Control iD', 'iDSecure Cloud: regras de acesso', 'https://idsecure.com.br/site/pt/acesso/regrasacesso.html', 'Versão em nuvem'],
+  ['Control iD', 'iDAccess: apostila de treinamento', CI + 'manual/treinamento-idaccess.pdf', 'Fonte, fechaduras, botoeira, sensor, Wiegand, rede, relés, horários, departamentos e relatórios. Versão de 2015: as telas atuais podem mudar.'],
   ['Control iD', 'iDUHF (TAG): guia rápido', CI + 'userguide/iduhf.pdf', 'Pinos e esquemas de ligação'],
   ['Control iD', 'iDUHF Lite (TAG): guia rápido', CI + 'userguide/iduhf-lite.pdf', 'Pinos e esquemas de ligação'],
   ['Control iD', 'iDUHF e Lite: resolver problemas', CI + 'userguide/iDUHF-e-iDUHF-Lite-Guia-rapido-para-resolucao-de-problemas-comuns.pdf', 'Defeitos comuns'],
@@ -1211,7 +1214,7 @@ function recForm(cId, rId){
     if (f.type === 'longtext') return `<div class="field"><label for="${id}">${esc(f.label)}</label><textarea id="${id}">${esc(v)}</textarea></div>`;
     if (f.type === 'link') { const tc = coll(f.target); const lst = tc ? recs(f.target).slice().sort((a, b) => (a.status === 'Entregue') - (b.status === 'Entregue')) : []; return `<div class="field"><label for="${id}">${esc(f.label)}</label><select id="${id}">${opt('', '—', v)}${lst.map(x => opt(x.id, recTitle(x, tc), v)).join('')}</select></div>`; }
     const type = f.type === 'number' ? 'number" inputmode="decimal" step="any' : f.type === 'date' ? 'date' : 'text';
-    return `<div class="field"><label for="${id}">${esc(f.label)}</label><input type="${type}" id="${id}" value="${esc(v)}"></div>`;
+    return `<div class="field"><label for="${id}">${esc(f.label)}</label><input type="${type}" id="${id}" value="${esc(v)}">${/^https:\/\/\S+$/.test(v) ? `<a class="btn" style="display:block;text-align:center;text-decoration:none;margin-top:8px" href="${esc(v)}" target="_blank" rel="noopener">Abrir o arquivo</a>` : ''}</div>`;
   }).join('');
   let related = '';
   if (rId) {
