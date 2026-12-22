@@ -37,21 +37,15 @@
 html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
 body{background:none;padding-bottom:calc(92px + env(safe-area-inset-bottom))}
 button,input,select,textarea{font:inherit;color:inherit}
-/* fundo com o logo da GPA: fica atrás de tudo e só o deslocamento lento roda o tempo todo */
-#fundo{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;--marca:#ffd60a;--fio:#eab800;--f:.27}
-#fundo svg{position:absolute;display:block;overflow:visible}
-#fundo .alto{width:min(62vw,300px);right:-22px;top:calc(env(safe-area-inset-top) + 34px);animation:gpa-a 16s ease-in-out infinite alternate}
-#fundo .baixo{width:min(150vw,860px);left:-16vw;bottom:-14px;animation:gpa-b 26s ease-in-out infinite alternate}
-#fundo use{stroke:none;fill:var(--marca);opacity:var(--f)}
-#fundo .fio{fill:none;stroke:var(--fio);stroke-width:5;stroke-linecap:round;opacity:0;stroke-dasharray:22 78;stroke-dashoffset:100}
-#fundo .baixo .fio{stroke-width:3}
-#fundo.corre .fio{animation:gpa-fio 3.4s ease-in-out both}
-#fundo.corre .fio:nth-of-type(2){animation-delay:.25s}#fundo.corre .fio:nth-of-type(3){animation-delay:.5s}
-@keyframes gpa-fio{0%{stroke-dashoffset:100;opacity:0}12%{opacity:1}85%{opacity:1}100%{stroke-dashoffset:-60;opacity:0}}
-@keyframes gpa-a{to{transform:translate3d(-16px,8px,0)}}
-@keyframes gpa-b{to{transform:translate3d(-14vw,-26px,0)}}
-@media (prefers-color-scheme:dark){#fundo{--fio:#ffe45c;--f:.17}}
-@media (prefers-reduced-motion:reduce){#fundo svg,#fundo.corre .fio{animation:none}}
+/* fundo: três logos da GPA quase transparentes, cruzando a tela devagar, atrás de tudo */
+#fundo{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;color:#e0b400;opacity:.1}
+#fundo svg{position:absolute;left:0;width:var(--w);fill:currentColor;animation:gpa-passa var(--t) linear var(--d) infinite;will-change:transform}
+#fundo svg:nth-child(1){--w:250px;--t:44s;--d:-19s;top:5%}
+#fundo svg:nth-child(2){--w:330px;--t:58s;--d:-14s;top:41%;animation-direction:reverse}
+#fundo svg:nth-child(3){--w:220px;--t:50s;--d:-34s;top:77%}
+@keyframes gpa-passa{from{transform:translate3d(calc(-1*var(--w)),0,0)}to{transform:translate3d(100vw,0,0)}}
+@media (prefers-color-scheme:dark){#fundo{color:#ffd60a;opacity:.085}}
+@media (prefers-reduced-motion:reduce){#fundo svg{animation-play-state:paused}}
 header.top{position:sticky;top:0;z-index:5;padding:calc(env(safe-area-inset-top) + 4px) 8px 4px;display:flex;align-items:center;min-height:calc(53px + env(safe-area-inset-top));border-bottom:.5px solid transparent}
 header.top.rolou{background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:saturate(1.6) blur(20px);-webkit-backdrop-filter:saturate(1.6) blur(20px);border-bottom-color:var(--line)}
 #nav-back{max-width:46%;border:0;background:none;color:var(--accent);font-size:17px;min-height:44px;padding:0 8px 0 0;display:flex;align-items:center;cursor:pointer}
@@ -817,7 +811,7 @@ let raiz = 'painel', pilha = []; // aba acesa e telas por baixo da atual
 const RAIZES = ['painel', 'obra', 'estoque', 'mais'];
 function trocaTela(t, v, f){ tab = t; view = v || null; filter = f || {q:'', chip:null, link:null}; editPainel = false; }
 function go(t, v){ pilha.push({t: tab, v: view, f: filter, y: window.scrollY, n: $('#title').dataset.n || ''}); trocaTela(t, v); render(); window.scrollTo(0, 0); }
-function irRaiz(t){ acenderFundo(); raiz = t; pilha = []; trocaTela(t); render(); window.scrollTo(0, 0); }
+function irRaiz(t){ raiz = t; pilha = []; trocaTela(t); render(); window.scrollTo(0, 0); }
 function voltar(){ const p = pilha.pop(); if (!p) return irRaiz(raiz); trocaTela(p.t, p.v, p.f); render(); window.scrollTo(0, p.y); }
 $('#tabs').querySelectorAll('[data-tab]').forEach(b => b.insertAdjacentHTML('afterbegin', ico({painel:'hoje', obra:'obra', estoque:'caixa', mais:'mais'}[b.dataset.tab])));
 $('#tabs .falar').innerHTML = ico('mic');
@@ -832,11 +826,8 @@ function header(title, sub, actions){
   const p = pilha[pilha.length - 1], b = $('#nav-back'); b.hidden = !p;
   if (p) { b.innerHTML = ico('volta') + `<span>${esc(p.n && p.n.length < 15 ? p.n : 'Voltar')}</span>`; b.setAttribute('aria-label', 'Voltar para ' + (p.n || 'a tela anterior')); }
 }
-// Logo da GPA em traço (G, P e A). O fio de luz percorre as letras ao abrir o app e a cada troca de aba.
-const GPA = ['M235 37H96C55 37 34 58 34 100V201C34 243 55 264 96 264H236A21 21 0 0 0 257 243V155A21 21 0 0 0 236 134H166V176H216V222H96Q76 222 76 202V99Q76 79 96 79H235Z', 'M321 264H279V58A21 21 0 0 1 300 37H443C485 37 506 58 506 100V122C506 164 485 185 443 185H321ZM321 79V143H443Q464 143 464 122V100Q464 79 443 79Z', 'M506 264L592 37H636L722 264H675L614 101L553 264Z'];
-$('#fundo').innerHTML = `<svg width="0" height="0"><defs><path id="gpa-m" fill-rule="evenodd" d="${GPA.join('')}"/></defs></svg>` + ['baixo', 'alto'].map(k => `<svg class="${k}" viewBox="34 37 688 227"><use href="#gpa-m"/>${GPA.map(d => `<path class="fio" pathLength="100" d="${d}"/>`).join('')}</svg>`).join('');
-function acenderFundo(){ const f = $('#fundo'); f.classList.remove('corre'); void f.offsetWidth; f.classList.add('corre'); }
-acenderFundo();
+// Logo da GPA em traço, repetido três vezes no fundo.
+$('#fundo').innerHTML = '<svg viewBox="34 37 688 227"><path fill-rule="evenodd" d="M235 37H96C55 37 34 58 34 100V201C34 243 55 264 96 264H236A21 21 0 0 0 257 243V155A21 21 0 0 0 236 134H166V176H216V222H96Q76 222 76 202V99Q76 79 96 79H235ZM321 264H279V58A21 21 0 0 1 300 37H443C485 37 506 58 506 100V122C506 164 485 185 443 185H321ZM321 79V143H443Q464 143 464 122V100Q464 79 443 79ZM506 264L592 37H636L722 264H675L614 101L553 264Z"/></svg>'.repeat(3);
 const TELAS = {painel: () => renderHoje(), obra: () => renderObra(view), metasobra: () => renderMetasObra(), prio: () => renderPrio(), topo: () => renderTopo(), listas: () => view ? renderLista(view) : renderListas(), auto: () => renderAuto(), manuais: () => renderManuais(), estoque: () => renderEstoque(), indicadores: () => renderPainel(), avisos: () => renderAvisos(), planilha: () => renderPlanilha(), backup: () => renderBackup(), exportar: () => renderExportar(), mais: () => renderMais()};
 function render(){
   document.querySelectorAll('#tabs [data-tab]').forEach(b => { const on = b.dataset.tab === raiz; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
