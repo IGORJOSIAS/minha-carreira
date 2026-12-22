@@ -245,7 +245,7 @@ details.tvw summary{font-size:12px;color:var(--text-2);cursor:pointer;margin-top
    Dados ficam no próprio aparelho (localStorage).
    ========================================================= */
 const KEY = 'carreira.v1';
-const APP_VERSION = '1.13';
+const APP_VERSION = '1.14';
 const SEED_PLANO = false; // false = app vazio (seus dados entram pelo backup)
 
 /* ---------- utilidades ---------- */
@@ -830,6 +830,7 @@ const MANUAIS = [
   ['Intelbras', 'Fonte FA 1220S: manual em PDF', 'https://www.dicomp.com.br/downloads/materiais_apoio/datasheet/20630-2.pdf', 'Ligação da rede, saída auxiliar e fechadura. Cópia no site do distribuidor Dicomp.'],
   ['Intelbras', 'Fonte FA 1220S Mini', IB + '2025-12/Guia_FA_1220S_Mini_02-25_site.pdf', 'Guia de instalação'],
   ['Intelbras', 'Eletroímã FE 20280 (280 kg)', IB + '2026-09/Guia_FE20280_05-26_site%20%283%29.pdf', 'Modelo atual. Guia do usuário de setembro de 2026.'],
+  ['Intelbras', 'Eletroímã FE 20150 (150 kg)', IB + '2026-06/Guia_FE%2020150_02-26_site_0.pdf', 'Guia de instalação de 2026'],
   ['Intelbras', 'Eletroímã FE 10300 (300 kg)', IB + '2024-08/Guia_FE_10300_02-24_site.pdf', 'Modelo anterior. Guia do usuário.'],
   ['Intelbras', 'Botoeira BT 4000', IB + '2022-12/Guia_BT_4000_bilingue_01-22_site.pdf', 'Guia de instalação'],
   ['Intelbras', 'Nobreak ATTIV 600 e 700 VA', IB + '2026-01/Manual_ATTIV_600VA_700VA_01-26_site.pdf', 'Manual do usuário'],
@@ -837,6 +838,7 @@ const MANUAIS = [
   ['Intelbras', 'Conversor de mídia KGSD 1120 A e B (gigabit)', 'https://www.dicomp.com.br/downloads/materiais_apoio/datasheet/11137-2.pdf', 'Fibra. Use sempre um A numa ponta e um B na outra. Guia Intelbras, cópia no site do distribuidor Dicomp.'],
   ['Intelbras', 'Conversor de mídia KFSD 1120 A e B (100 mega)', IB + 'integration/manual_kfsd_1120a_kfsd_1120b_01-14_site_1.pdf', 'Fibra. Manual do usuário, site oficial.'],
   ['Intelbras', 'Conversores de mídia: ficha técnica', IB + '2025-06/Datasheet%20%28ficha%20t%C3%A9cnica%29%20-%20KFM%20112%2C%20KFS%201120%2C%20KFSD%201120%20A%2C%20KFSD%201120%20B%2C%20KGM%201105%2C%20KGS%201120%2C%20KGSD%201120%20A%20e%20KGSD%201120%20B_%20V2_3.pdf', 'Fibra. Todos os modelos, site oficial.'],
+  ['Intelbras', 'SIM Next', 'https://manuais.intelbras.com.br/manual-sim-next/pdf.html', 'Programa de câmeras no computador. Manual da versão 1.25.4.'],
   ['Intelbras', 'Defense IA 4.0', 'https://www.intelbras.com/pt-br/software-profissional-de-videomonitoramento-defense-ia-40', 'Página oficial, com o manual e a migração da versão 3'],
   ['Intelbras', 'Defense IA 3.2', IB + '2025-04/manual-defense-3.2_0.pdf', 'Manual do usuário'],
   ['Intelbras', 'Defense IA Lite 3.2', IB + '2025-02/Manual_Defense_Lite_01-25_site%202.pdf', 'Manual do usuário'],
@@ -1434,7 +1436,7 @@ const VOCAB = [
   ['eletro ?[ií]m[aã]s|eletro ?irm[aã]s', 'eletroímãs'], ['eletro ?[ií]m[aã]|eletro ?irm[aã]', 'eletroímã'],
   ['no ?breaks', 'nobreaks'], ['no ?(?:break|brake|breque)', 'nobreak'], ['swich|switche|sui(?:tch|tche|che|ch)', 'switch'],
   ['c f t v|cftv', 'CFTV'], ['n v r|nvr', 'NVR'], ['d v r|dvr', 'DVR'], ['p o e', 'PoE'], ['r ?j ?45', 'RJ45'], ['u h f|uhf', 'UHF'], ['v[eê]? ?lan', 'VLAN'], ['i p|ip', 'IP'], ['ips', 'IPs'],
-  ['(?:wi|uai) ?-?(?:fi|fai)', 'Wi-Fi'], ['(?:any|ani|eni|ane) ?desk', 'AnyDesk'], ['digi ?fort[ei]?', 'Digifort'], ['(?:wie|vie|wi|vi|ui)gand', 'Wiegand'], ['(?:qr|quer) ?code', 'QR Code'],
+  ['(?:wi|uai) ?-?(?:fi|fai)', 'Wi-Fi'], ['(?:any|ani|eni|ane) ?desk', 'AnyDesk'], ['(?:sim|syn|sin) ?(?:next|nexti|ext)', 'SIM Next'], ['digi ?fort[ei]?', 'Digifort'], ['(?:wie|vie|wi|vi|ui)gand', 'Wiegand'], ['(?:qr|quer) ?code', 'QR Code'],
   ['(?:patch|pat|pati|pet) ?(?:panel|painel)', 'patch panel'], ['(?:patch|pat|pati|pet) ?corda?', 'patch cord'], ['firme? ?(?:ware|wer|uer)', 'firmware'], ['rel[eê]', 'relé'], ['rel[eê]s', 'relés'], ['bot[aou] ?eira', 'botoeira'],
   ['p p a|ppa|bpa|b p a', 'PPA'], ['tri ?flex', 'Triflex'], ['(?:i|ai) ?portaria', 'iPortaria'], ['(?:f ?c|efe ?c[eê]) ?(?:access|acess|acces|[aá]cesso?)', 'FC Access'], ['f ?10 ?-?r', 'F10-R'], ['jet ?flex', 'Jetflex'], ['(?:m i p|mip) (?:mil|1\\.?000)', 'MIP 1000'], ['s ?1\\.?110 ?g ?-?p ?a', 'S1110G-PA'], ['s ?1\\.?128 ?g ?-?p ?a', 'S1128G-PA'], ['cate? ?(?:6|seis)', 'CAT6']
 ];
