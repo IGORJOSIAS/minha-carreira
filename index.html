@@ -771,7 +771,7 @@ function renderLista(cId){
   if (filter.chip && chipF) rs = rs.filter(r => r[chipF.key] === filter.chip);
   let linkChip = '';
   if (filter.link) { const lf = fld(c, filter.link.f); if (lf) { rs = rs.filter(r => r[lf.key] === filter.link.v); const tc = coll(lf.target); const tr = tc && recs(lf.target).find(x => x.id === filter.link.v); linkChip = `<button class="chip on" data-act="clear-link">${esc(lf.label)}: ${esc(tr ? recTitle(tr, tc) : '?')} ×</button>`; } }
-  if (dateF) rs.sort((a, b) => { const x = a[dateF.key] || '9999', y = b[dateF.key] || '9999'; return cId === 'agenda' || cId === 'metas' ? (x < y ? -1 : x > y ? 1 : 0) : (x < y ? 1 : x > y ? -1 : 0); });
+  if (dateF) rs.sort((a, b) => { const x = a[dateF.key] || '9999', y = b[dateF.key] || '9999'; return cId === 'agenda' || cId === 'metas' || cId === 'cronograma' ? (x < y ? -1 : x > y ? 1 : 0) : (x < y ? 1 : x > y ? -1 : 0); });
   if (boolF) rs.sort((a, b) => (a[boolF.key] ? 1 : 0) - (b[boolF.key] ? 1 : 0));
   else if (chipF) rs.sort((a, b) => (isDone(a[chipF.key]) ? 1 : 0) - (isDone(b[chipF.key]) ? 1 : 0));
   let h = `<input class="search" type="search" placeholder="Buscar em ${esc(c.name)}" value="${esc(filter.q)}" data-in="search">`;
