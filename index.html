@@ -335,7 +335,7 @@ const COLL_ADM = {id:'administrativas', name:'Pendências administrativas', icon
   {key:'ref', label:'Referência', type:'text'},
   {key:'obra', label:'Obra', type:'link', target:'obras'}
 ]};
-const APP_VERSION = '1.31';
+const APP_VERSION = '1.32';
 const SEED_PLANO = false; // false = app vazio (seus dados entram pelo backup)
 
 /* ---------- utilidades ---------- */
@@ -580,7 +580,7 @@ function soObra(){ // versão da equipe: nenhuma lista, bloco ou aviso pessoal
   S.widgets = S.widgets.filter(w => !PESSOAIS.includes(w.coll));
   S.rules = S.rules.filter(r => !PESSOAIS.includes(r.coll) && !(r.mark && PESSOAIS.includes(r.mark.coll)) && r.name !== 'Revisão do mês');
 }
-function save(){ soObra(); S.meta.updated = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){ toast('Não consegui salvar no aparelho'); } }
+function save(){ soObra(); if (typeof agendarEnvio === 'function') agendarEnvio(); S.meta.updated = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){ toast('Não consegui salvar no aparelho'); } }
 S = load() || seed();
 S.meta = Object.assign({dismissed:{}, fired:{}}, S.meta);
 const ATHENEE = /*ATHENEE*/null/*FIM*/;
@@ -2124,19 +2124,62 @@ function applyRestore(text){
 })();
 /* ---------- ligação com a planilha (Google Apps Script do próprio usuário) ---------- */
 // O link e o código ficam só neste aparelho. A planilha manda nos itens que vieram dela; o que foi criado no app não é tocado.
+// Metas do dia, checklist de materiais e consumo chegam em três linhas de apoio da aba Pendências (PEN-901 a PEN-903), uma lista inteira por linha.
+const CANAL = {
+  MD: ['metasdia', 'atx-md-', c => ({meta: c[3] + ': ' + c[4], dia: c[1], hora: c[2], situacao: c[6], pronto: c[5], obs: c[7], feito: isDone(c[6])})],
+  CK: ['checkmat', 'atx-ck-', c => ({material: c[1], onde: c[2], qtd: numBr(c[3]), unidade: c[4], registrado: numBr(c[5]), falta: numBr(c[6]), tem: c[7], fazer: c[8], obs: c[9], numero: 'Item ' + (+c[0]), grupo: c[10]})],
+  MV: ['movimentos', 'atx-mv-', c => ({item: c[2], tipo: 'Saída', qtd: numBr(c[4]), unidade: c[5], data: c[1], local: c[3], obs: c[6], material: c[7] ? 'ath-m-' + c[7].toLowerCase() : null})],
+  AD: ['administrativas', 'ath-adm-', c => ({codigo: 'ADM-' + c[0], pendencia: c[1], precisa: c[2], parado: c[3], quem: c[4], prazo: c[5], prioridade: c[6], situacao: c[7], retorno: c[8], ref: c[9]})],
+  FI: ['fichas', 'atx-fi-', c => ({titulo: c[1], secao: c[2], texto: String(c[3] || '').replace(/⏎/g, '\n')})]
+};
+const mesmoItem = (r, x) => { const m = recs('materiais').find(k => k.id === x.material); return (r.material && r.material === x.material) || semAcento(r.item) === semAcento(x.item) || !!(m && m.codigo && String(r.obs || '').includes(m.codigo)); };
+const numBr = t => { const n = parseFloat(String(t || '').replace(/\./g, '').replace(',', '.')); return isNaN(n) ? null : n; };
+function lerCanal(pkg){
+  const px = {}, ps = pkg.records.pendencias; if (!Array.isArray(ps)) return px;
+  const eh = r => /^PEN-90\d$/.test(r.codigo || ''), obra = (ps.find(r => r.obra) || {}).obra;
+  for (const r of ps.filter(eh)) {
+    const ls = String(r.solucao || '').split('¶'), d = CANAL[(ls.shift() || '').replace('#', '')];
+    // Só vale se a lista chegou inteira.
+    if (!d || !coll(d[0]) || ls.pop() !== 'fim' || !ls.length) continue;
+    pkg.records[d[0]] = ls.map(l => l.split('¦').map(t => t.trim())).map(c => { const x = d[2](c); for (const k in x) if (x[k] === '') x[k] = null; return Object.assign({id: d[1] + String(c[0]).padStart(d[0] === 'movimentos' ? 3 : 2, '0'), obra}, x); });
+    px[d[0]] = d[1];
+  }
+  pkg.records.pendencias = ps.filter(r => !eh(r));
+  return px;
+}
 function syncPkg(pkg){
   const pre = pkg.prefixo, res = {novos:0, mudou:0, saiu:0};
   if (pre && S.meta.sync) S.meta.sync.pre = pre;
   if (!pre || !pkg.records) throw new Error('resposta sem dados');
   for (const cid in (pkg.criar || {})) if (coll(cid)) for (const r of pkg.criar[cid]) if (!recs(cid).some(x => x.id === r.id)) { recs(cid).push(deepClone(r)); res.novos++; }
+  const canal = lerCanal(pkg), base = S.meta.base || (S.meta.base = {}); const matAntes = base.materiais || {};
   for (const cid in pkg.records) {
     const vem = pkg.records[cid]; if (!coll(cid) || !Array.isArray(vem)) continue;
+    const antesB = base[cid] || {}, novaB = {};
     const mapa = new Map(recs(cid).map(r => [r.id, r]));
     for (const r of vem) {
-      const ex = mapa.get(r.id);
+      const ex = mapa.get(r.id), b = antesB[r.id]; novaB[r.id] = deepClone(r);
       if (!ex) { recs(cid).push(deepClone(r)); res.novos++; continue; }
-      let m = false; for (const k in r) if ((ex[k] ?? null) !== (r[k] ?? null)) { if (r[k] == null) delete ex[k]; else ex[k] = r[k]; m = true; }
+      let m = false; for (const k in r) {
+        const na = ex[k] ?? null, vm = r[k] ?? null; if (na === vm) continue;
+        if (b) {
+          const bv = b[k] ?? null;
+          if (bv === vm) continue; // a planilha não mudou: o que foi editado no app fica
+          if (bv !== na) S.meta.conflitos = (S.meta.conflitos || []).concat({lista:cid, id:r.id, campo:k, app:na, planilha:vm, em:todayStr()}).slice(-40);
+        }
+        if (vm === null) delete ex[k]; else ex[k] = vm; m = true;
+      }
       if (m) res.mudou++;
+    }
+    if (vem.length) base[cid] = novaB;
+    if (canal[cid] && vem.length) {
+      const tem = new Set(vem.map(r => r.id)), px = canal[cid], lista = recs(cid), porId = new Map(lista.map(r => [r.id, r]));
+      // A saída anotada no app some quando a mesma saída chega da planilha, para não contar duas vezes.
+      const novas = cid === 'movimentos' ? vem.filter(r => !antesB[r.id]) : [];
+      const chegou = x => { const i = novas.findIndex(r => r.tipo === x.tipo && r.qtd === x.qtd && r.data === x.data && mesmoItem(r, x)); return i >= 0 && !!novas.splice(i, 1); };
+      const fora = lista.filter(r => !String(r.id).startsWith(px) && !(x => cid === 'movimentos' && x.pendente && chegou(x))(r));
+      res.saiu += lista.length - fora.length - vem.length;
+      S.records[cid] = fora.concat(vem.map(r => porId.get(r.id)));
     }
     // Só tira do app o que saiu da planilha, e nunca quando a lista chega vazia.
     if ((pkg.substitui || []).includes(cid) && (vem.length || cid === 'agenda')) {
@@ -2146,13 +2189,21 @@ function syncPkg(pkg){
       S.records[cid] = [...fica.values()].filter(r => !tem.has(r.id)).concat(vem.map(r => fica.get(r.id)));
     }
   }
+  // Entrada ou saída anotada no app deixa de ser pendente quando a quantidade da planilha passa a contar com ela.
+  for (const m of pkg.records.materiais || []) { const b = matAntes[m.id]; if (!b) continue; for (const [tp, k] of [['Entrada', 'qtd_chegou'], ['Saída', 'qtd_usada']]) { let d = (Number(m[k]) || 0) - (Number(b[k]) || 0); for (const x of recs('movimentos')) if (d > 0 && x.pendente && x.tipo === tp && x.material === m.id && x.qtd <= d + 1e-9) { x.pendente = false; d -= x.qtd; } } }
   const t = ticadas(); for (const id in t) { const r = recs('cronograma').find(x => x.id === id); if (!r || isDone(r.situacao)) delete t[id]; }
   return res;
 }
-let syncRodando = false;
+var syncRodando = false;
 const syncUrl = (extra) => { const y = S.meta.sync; return y.url + '?k=' + encodeURIComponent(y.k) + (extra || ''); };
 const semLigacao = () => { const c = Object.assign({}, S, {meta: Object.assign({}, S.meta)}); delete c.meta.sync; return c; };
 const resumoTxt = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36) + s.length; };
+// O que muda no app sobe para a cópia do Drive cerca de meio minuto depois, sem precisar abrir o app de novo.
+var envioT = null;
+function agendarEnvio(){
+  const y = S.meta.sync; if (syncRodando || !y || !y.url || y.soLer) return;
+  clearTimeout(envioT); envioT = setTimeout(() => { if (y.marca !== resumoTxt(JSON.stringify([S.records, S.collections, ticadas()]))) { y.tent = 0; sincronizar(false); } }, 30000);
+}
 async function sincronizar(manual){
   const y = S.meta.sync; if (!y || !y.url || syncRodando) return;
   if (!manual && y.tent && Date.now() - y.tent < 5 * 60000) return;
