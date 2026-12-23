@@ -278,8 +278,8 @@ table.tv td:last-child,table.tv th:last-child{text-align:right;font-variant-nume
 .ti{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.tnode{cursor:pointer}.tnode:focus-visible .tbox{stroke-width:4}.tnode:focus{outline:none}
 .tbox{fill:var(--surface);stroke-width:2}.tpe{fill:var(--text-3)}.tdes text{font-family:inherit;text-anchor:middle;fill:var(--text)}.tdes .ttit{fill:#fff;font-weight:700;font-size:12.5px}.tdes .tsn{font-size:10.5px;fill:var(--text-2)}.tdes .tlb{font-size:9.5px;fill:var(--text-2)}
 .tbadge{fill:var(--text)}.tdes .tbn{fill:var(--surface);font-size:10.5px;font-weight:700}.tsu{fill:#23272e;stroke:#4a515c;stroke-width:1}.tled{fill:#35d05a}.tled.off{fill:#8a8a8a}.tport{fill:#4a515c}.tport.on{fill:#f2c230}.tdes .tsq{fill:#d5d9df;font-size:9px;text-anchor:end}
-.tl{fill:none;stroke-width:3.5;stroke-linecap:round}.tl.cab{stroke:#4d7fc4}.tl.fib{stroke:#12a594;stroke-width:4;stroke-dasharray:9 7;animation:tflu 1.1s linear infinite}.tl.com{stroke:#e0862a;stroke-width:2.5;stroke-dasharray:1 6}.tl.wif,.tl.pen{stroke:var(--text-3);stroke-dasharray:4 7}@keyframes tflu{to{stroke-dashoffset:-16}}@media (prefers-reduced-motion:reduce){.tl.fib{animation:none}}
-.tpt{fill:var(--surface);stroke-width:2.5}.tpt.cab{stroke:#4d7fc4}.tpt.fib{stroke:#12a594}.tpt.wif{stroke:var(--text-3)}.tpill{fill:var(--bg);stroke-width:1.5}.tpill.cab{stroke:#4d7fc4}.tpill.fib{stroke:#12a594}.tpill.wif{stroke:var(--text-3)}.tdes .tpx{font-size:11px;font-weight:700}
+.tl{fill:none;stroke-width:3.5;stroke-linecap:round}.tl.cab{stroke:#4d7fc4}.tl.fib{stroke:#12a594;stroke-width:4;stroke-dasharray:9 7;animation:tflu 1.1s linear infinite}.tl.com{stroke:#e0862a;stroke-width:2.5;stroke-dasharray:1 6}.tl.res{stroke:#b3372f;stroke-width:2;stroke-dasharray:3 5}.tl.wif,.tl.pen{stroke:var(--text-3);stroke-dasharray:4 7}@keyframes tflu{to{stroke-dashoffset:-16}}@media (prefers-reduced-motion:reduce){.tl.fib{animation:none}}
+.tpt{fill:var(--surface);stroke-width:2.5}.tpt.cab{stroke:#4d7fc4}.tpt.fib{stroke:#12a594}.tpt.com{stroke:#e0862a}.tpill.com{stroke:#e0862a}.tpill.res{stroke:#b3372f;stroke-width:1}.tdes .tpx.res{font-size:9.5px;font-weight:600}.tpt.wif{stroke:var(--text-3)}.tpill{fill:var(--bg);stroke-width:1.5}.tpill.cab{stroke:#4d7fc4}.tpill.fib{stroke:#12a594}.tpill.wif{stroke:var(--text-3)}.tdes .tpx{font-size:11px;font-weight:700}
 .tnuv{fill:var(--accent-soft);stroke:var(--accent);stroke-width:2.5}.tant{stroke:var(--text-3);stroke-width:3;stroke-linecap:round}.tdes .tent{font-size:11.5px;font-weight:600}.tdes .tent.ip{font-weight:400;fill:var(--text-2)}.tdes .tent.st{fill:var(--warn)}.tdes .tviz{font-size:11.5px;font-weight:600}
 .tleg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--text-2);margin-top:12px}.tleg span{display:inline-flex;align-items:center;gap:6px}.tsec{display:flex;align-items:center;gap:7px}
 .ttopo{display:flex;flex-direction:column;align-items:center;margin-top:4px}.ttopo i{width:2px;height:16px;background:var(--text-3)}.ttopo i.pend{background:none;border-left:2px dashed var(--text-3)}
@@ -335,7 +335,7 @@ const COLL_ADM = {id:'administrativas', name:'Pendências administrativas', icon
   {key:'ref', label:'Referência', type:'text'},
   {key:'obra', label:'Obra', type:'link', target:'obras'}
 ]};
-const APP_VERSION = '1.29';
+const APP_VERSION = '1.30';
 const SEED_PLANO = false; // false = app vazio (seus dados entram pelo backup)
 
 /* ---------- utilidades ---------- */
@@ -1217,30 +1217,55 @@ const ehSwitch = e => /switch/i.test(e.tipo || ''), ehRoteador = e => /roteador/
 const noAr = e => !/A instalar|Em estoque|Removido|Com defeito/.test(e.status || '');
 function topoDados(id){
   const eq = recs('equipamentos').filter(e => e.obra === id), fichas = recs('fichas').filter(f => f.obra === id && f.secao === 'Rede');
-  const setores = new Map(); eq.forEach(e => { const s = e.setor || 'Sem setor'; if (!setores.has(s)) setores.set(s, []); setores.get(s).push(e); });
+  // trecho escrito no nome da fibra, no formato "origem → destino, detalhe"
+  const base = [...new Set(eq.map(e => e.setor || 'Sem setor'))], temSw = new Set(eq.filter(ehSwitch).map(e => e.setor));
+  const limpa = t => semAcento(t).replace(/\([^)]*\)/g, '').replace(/^\s*((link|backbone|fibra|tronco|uplink|reserva|painel)\s+|(de|da|do|a|o|ate)\s+)*/, '').trim();
+  const achaSetor = t => { const x = limpa(t); if (!x) return null; const f = [s => s === x, s => s.split(/\s+[—–-]\s+|,\s*/)[0] === x, s => s.split(/[^a-z0-9º]+/).includes(x)]; for (const ok of f) { const c = base.filter(s => ok(semAcento(s))); if (c.length) return c.find(s => temSw.has(s)) || c[0]; } return null; };
+  const trechos = [], partes = new Map();
+  eq.filter(e => /^(fibra|uplink)$/i.test(e.tipo || '')).forEach(e => {
+    const m = String(e.nome || '').split(/\s*(?:→|↔|->|<->)\s*/); if (m.length !== 2) return;
+    const ponta = t => { const i = t.indexOf(','), s = achaSetor(i < 0 ? t : t.slice(0, i)); return {s, d: s && i > 0 ? t.slice(i + 1).trim() : ''}; };
+    const a = ponta(m[0]), b = ponta(m[1]), meu = e.setor || 'Sem setor'; if (!a.s && b.s !== meu) a.s = meu; if (!b.s && a.s !== meu) b.s = meu;
+    if (!a.s || !b.s || (a.s === b.s && a.d === b.d)) return;
+    [a, b].forEach(x => { if (x.d) { if (!partes.has(x.s)) partes.set(x.s, new Set()); partes.get(x.s).add(x.d); } });
+    trechos.push({e, a, b});
+  });
+  // um setor com duas chegadas vira dois quadros, um para cada shaft ou painel
+  const nomeDe = (s, d) => d && partes.get(s).size > 1 ? s + ', ' + d : s, onde = new Map();
+  trechos.forEach(({e, a, b}) => { const x = b.s === e.setor ? b : a.s === e.setor ? a : null; if (x) onde.set(e.id, nomeDe(x.s, x.d)); });
+  const st = e => { if (onde.has(e.id)) return onde.get(e.id); const s = e.setor || 'Sem setor', p = partes.get(s), n = semAcento(e.nome || ''), d = p && p.size > 1 && [...p].find(x => n.includes(semAcento(x))); return d ? nomeDe(s, d) : s; };
+  const setores = new Map(); eq.forEach(e => { const s = st(e); if (!setores.has(s)) setores.set(s, []); setores.get(s).push(e); });
   const porNome = new Map(); eq.forEach(e => [e.codigo, e.nome].forEach(n => { if (n && !porNome.has(semAcento(n).trim())) porNome.set(semAcento(n).trim(), e); }));
   const lig = [], vistos = new Set();
-  const add = (a, b, meio, nome, rec) => { if (!a || !b || a === b || !setores.has(a) || !setores.has(b)) return; const k = [a, b].sort().join('|'); if (vistos.has(k)) return; vistos.add(k); lig.push({a, b, meio, nome: nome || '', rec}); };
+  const add = (a, b, meio, nome, rec) => { if (!a || !b || a === b || !setores.has(a) || !setores.has(b)) return; const k = [a, b].sort().join('|'); if (vistos.has(k)) return; vistos.add(k); const l = {a, b, meio, nome: nome || '', rec}; lig.push(l); return l; };
   // 1. ligações cadastradas à mão
   if (coll('ligacoes')) recs('ligacoes').filter(l => l.obra === id).forEach(l => add(l.de, l.para, l.meio || 'Cabo', l.nome, l.id));
-  // 2. fibras com o mesmo código (ex.: BB-01) em setores diferentes
-  const fib = {}; eq.filter(e => e.tipo === 'Fibra').forEach(e => { const m = /[A-Z]{2,}-\d+/.exec(e.codigo || ''); if (m) (fib[m[0]] = fib[m[0]] || new Set()).add(e.setor); });
+  // 2. fibras com o trecho no nome, e o cabo que fica de reserva em cada uma
+  const cabo = t => (/(cat\s?\d\w*)\s+de reserva/i.exec(t || '') || [])[1];
+  trechos.forEach(({e, a, b}) => { const l = add(nomeDe(a.s, a.d), nomeDe(b.s, b.d), /^fibra$/i.test(e.tipo) ? 'Fibra' : 'Cabo', e.codigo); if (l) { l.eq = e.id; const c = cabo(e.modelo) || cabo(e.obs); if (c) l.reserva = c.toUpperCase() + ' reserva'; } });
+  eq.filter(e => /^uplink$/i.test(e.tipo || '') && !trechos.some(t => t.e === e)).forEach(e => { const m = /reserva d[aeo]s? (.+)/i.exec(e.nome || ''), d = m && achaSetor(m[1]); if (!d) return; const l = lig.find(l => (l.a === st(e) && l.b === d) || (l.b === st(e) && l.a === d)); if (l) l.reserva = l.reserva || 'Reserva ' + e.codigo; else { const n = add(st(e), d, 'Cabo', e.codigo); if (n) n.eq = e.id; } });
+  // 3. fibras com o mesmo código (ex.: BB-01) em setores diferentes
+  const fib = {}; eq.filter(e => e.tipo === 'Fibra').forEach(e => { const m = /[A-Z]{2,}-\d+/.exec(e.codigo || ''); if (m) (fib[m[0]] = fib[m[0]] || new Set()).add(st(e)); });
   for (const k in fib) { const s = [...fib[k]]; for (let i = 1; i < s.length; i++) add(s[0], s[i], 'Fibra', k); }
-  // 3. ficha de rede: "Switch 02 ligado por cabo ao Switch 03 e ao Switch 01"
+  // 4. ficha de rede: "Switch 02 ligado por cabo ao Switch 03 e ao Switch 01"
   let cadeia = [];
   fichas.forEach(f => String(f.texto || '').split('\n').forEach(l => {
     const m = /^(.+?) ligad[oa] por (cabo|fibra) (.+?)\.?$/i.exec(l.trim());
-    if (m) { const o = porNome.get(semAcento(m[1]).trim()); if (o) m[3].replace(/\([^)]*\)/g, '').split(/,|\se\s/).forEach(p => { const d = porNome.get(semAcento(p).replace(/^\s*(ao|a|aos|as)\s+/, '').trim()); if (d) add(o.setor, d.setor, m[2].toLowerCase() === 'fibra' ? 'Fibra' : 'Cabo'); }); }
+    if (m) { const o = porNome.get(semAcento(m[1]).trim()); if (o) m[3].replace(/\([^)]*\)/g, '').split(/,|\se\s/).forEach(p => { const d = porNome.get(semAcento(p).replace(/^\s*(ao|a|aos|as)\s+/, '').trim()); if (d) add(st(o), st(d), m[2].toLowerCase() === 'fibra' ? 'Fibra' : 'Cabo'); }); }
     else if (/^internet\s*>/i.test(l.trim())) cadeia = l.split('>').map(x => x.replace(/\([^)]*\)|\.$/g, '').trim()).filter(x => x && !porNome.has(semAcento(x)) && !/mikrotik/i.test(x));
   }));
-  // 4. equipamento ligado direto num switch ou roteador de outro setor
+  // 5. equipamento ligado direto num switch ou roteador de outro setor
   const cont = {}, comando = {};
-  eq.forEach(e => { const alvo = porNome.get(semAcento(e.ligado || '').trim()); const s = alvo ? alvo.setor : setores.has(e.ligado) ? e.ligado : null; if (!s || s === e.setor) return; const dest = alvo && (ehSwitch(alvo) || ehRoteador(alvo)) ? cont : comando; const k = s + '|' + e.setor; dest[k] = (dest[k] || 0) + 1; });
+  eq.forEach(e => { if (trechos.some(t => t.e === e)) return; const alvo = porNome.get(semAcento(e.ligado || '').trim()), meu = st(e); const s = alvo ? st(alvo) : setores.has(e.ligado) ? e.ligado : null; if (!s || s === meu) return; const dest = alvo && (ehSwitch(alvo) || ehRoteador(alvo)) ? cont : comando; const k = s + '|' + meu; dest[k] = (dest[k] || 0) + 1; });
   for (const k in cont) { const [a, b] = k.split('|'); add(a, b, 'Cabo', cont[k] + (cont[k] === 1 ? ' ponto' : ' pontos')); }
   const rot = eq.filter(ehRoteador).sort((a, b) => (/mikrotik|principal|gateway/i.test(b.nome + b.obs) ? 1 : 0) - (/mikrotik|principal|gateway/i.test(a.nome + a.obs) ? 1 : 0))[0];
-  const raiz = rot ? rot.setor : [...setores.keys()].find(s => setores.get(s).some(ehSwitch)) || null;
+  const raiz = rot ? st(rot) : [...setores.keys()].find(s => setores.get(s).some(ehSwitch)) || null;
+  // 6. painel de comando que depende de um setor só fica pendurado nele
+  const semRede = s => !lig.some(l => l.a === s || l.b === s);
+  [...setores.keys()].filter(s => /painel/i.test(s) && s !== raiz && semRede(s)).forEach(s => { const v = Object.keys(comando).map(k => k.split('|')).filter(p => p.includes(s)), o = new Set(v.map(p => p[0] === s ? p[1] : p[0])); if (o.size !== 1) return; const q = [...o][0]; if (semRede(q) && q !== raiz) return; if (add(q, s, 'Comando')) v.forEach(p => delete comando[p.join('|')]); });
   return {eq, setores, lig, comando, cadeia, rot, raiz};
 }
+const abreLig = l => l.rec ? `data-act="open-rec" data-c="ligacoes" data-r="${esc(l.rec)}"` : l.eq ? `data-act="open-rec" data-c="equipamentos" data-r="${esc(l.eq)}"` : '';
 const TOPO_CORES = ['#2b8a3e','#1d63c4','#e0701a','#4c3bb0','#0f8a8a','#b3372f','#7a5b00','#5b6472'];
 function renderTopo(){
   const obras = recs('obras').slice().sort((a, b) => (a.status === 'Entregue') - (b.status === 'Entregue'));
@@ -1257,7 +1282,7 @@ function renderTopo(){
   const resumo = l => { const t = {}; l.forEach(e => { const k = e.tipo || 'Outros'; t[k] = (t[k] || 0) + 1; }); return Object.entries(t).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<span class="pill">${esc(k)} <b>${n}</b></span>`).join(''); };
   const cartao = s => { const l = T.setores.get(s), sw = l.filter(ehSwitch); return `<details class="tcard" style="--c:${cor[s]}"><summary><span class="tset">${esc(s)}</span>${sw.length ? `<span class="tsw">${esc(sw.map(x => x.nome + (x.modelo ? ' · ' + x.modelo : '')).join(' / '))}</span>` : ''}<span class="tpills">${resumo(l)}</span></summary><div class="tlist">${l.map(r => linhaItem(Object.assign({}, r, {setor: ''}), coll('equipamentos'), [r.tipo, r.porta ? 'porta ' + r.porta : '', noAr(r) ? '' : r.status].filter(Boolean).join(' · '))).join('')}</div></details>`; };
   const feitos = new Set();
-  const ramo = s => { feitos.add(s); const viz = T.lig.filter(l => (l.a === s || l.b === s) && !feitos.has(l.a === s ? l.b : l.a)); viz.forEach(l => feitos.add(l.a === s ? l.b : l.a)); return cartao(s) + (viz.length ? `<div class="tfilhos">${viz.map(l => { const f = l.a === s ? l.b : l.a; return `<div class="tramo ${l.meio === 'Fibra' ? 'fibra' : l.meio === 'Wi-Fi' ? 'wifi' : ''}">${l.rec ? `<button class="tlig" data-act="open-rec" data-c="ligacoes" data-r="${l.rec}">` : '<span class="tlig">'}${esc(l.meio)}${l.nome ? ' · ' + esc(l.nome) : ''}${l.rec ? '</button>' : '</span>'}${ramo(f)}</div>`; }).join('')}</div>` : ''); };
+  const ramo = s => { feitos.add(s); const viz = T.lig.filter(l => (l.a === s || l.b === s) && !feitos.has(l.a === s ? l.b : l.a)); viz.forEach(l => feitos.add(l.a === s ? l.b : l.a)); return cartao(s) + (viz.length ? `<div class="tfilhos">${viz.map(l => { const f = l.a === s ? l.b : l.a; return `<div class="tramo ${l.meio === 'Fibra' ? 'fibra' : l.meio === 'Wi-Fi' || l.meio === 'Comando' ? 'wifi' : ''}">${abreLig(l) ? `<button class="tlig" ${abreLig(l)}>` : '<span class="tlig">'}${esc(l.meio)}${l.nome ? ' · ' + esc(l.nome) : ''}${l.reserva ? ' + ' + esc(l.reserva) : ''}${abreLig(l) ? '</button>' : '</span>'}${ramo(f)}</div>`; }).join('')}</div>` : ''); };
   if (T.cadeia.length || T.rot) h += `<div class="ttopo">${T.cadeia.map(x => `<div class="tno">${esc(x.charAt(0).toUpperCase() + x.slice(1))}</div><i></i>`).join('')}${T.rot ? `<div class="tno forte" data-act="open-rec" data-c="equipamentos" data-r="${T.rot.id}">${esc(T.rot.nome)}${T.rot.ip ? `<small>${esc(T.rot.ip)}</small>` : ''}${noAr(T.rot) ? '' : `<small class="tfalta">${esc(T.rot.status)}</small>`}</div><i class="${noAr(T.rot) ? '' : 'pend'}"></i>` : ''}</div>`;
   if (T.raiz) h += ramo(T.raiz);
   const soltos = [...T.setores.keys()].filter(s => !feitos.has(s));
@@ -1298,17 +1323,17 @@ const TI = {
   cadeado:'<rect x="4.500" y="10.500" width="15" height="10.500" rx="2"/><path d="M8 10.500V7.500a4 4 0 0 1 8 0v3M12 14.500v3"/>',
   caixa:'<path d="M12 2.800 3.800 7v10l8.200 4.200 8.200-4.200V7zM3.800 7l8.200 4.200L20.200 7M12 11.200v10"/>'
 };
-const TI_TIPO = [[/c[âa]mera/i,'camera','Câmera'],[/facial/i,'facial','Facial'],[/nvr|dvr/i,'nvr','NVR'],[/access|wi-?fi/i,'wifi','Wi-Fi'],[/tag/i,'carro','TAG'],[/interfon/i,'fone','Interfone'],[/roteador/i,'roteador','Roteador'],[/nobreak|bateria/i,'bateria',null],[/prote[çc]/i,'escudo','Proteção'],[/fonte/i,'raio','Fonte'],[/fibra/i,'fibra','Fibra'],[/secbox/i,'rele','SecBox'],[/rel[ée]/i,'rele','Relé'],[/intertrav/i,'cadeado','Intertrav.'],[/eletro[íi]m/i,'ima','Eletroímã'],[/botoeira|chave/i,'botao',null],[/ilumina/i,'luz','Luz'],[/kvm|computador|\bpc\b/i,'tela',null],[/uplink|link/i,'elo','Uplink']];
+const TI_TIPO = [[/c[âa]mera/i,'camera','Câmera'],[/facial/i,'facial','Facial'],[/nvr|dvr/i,'nvr','NVR'],[/access|wi-?fi/i,'wifi','Wi-Fi'],[/tag/i,'carro','TAG'],[/interfon/i,'fone','Interfone'],[/roteador/i,'roteador','Roteador'],[/nobreak|bateria/i,'bateria',null],[/prote[çc]/i,'escudo','Proteção'],[/fonte/i,'raio','Fonte'],[/fibra/i,'fibra','Fibra'],[/secbox/i,'rele','SecBox'],[/rel[ée]/i,'rele','Relé'],[/intertrav/i,'cadeado','Intertrav.'],[/eletro[íi]m/i,'ima','Eletroímã'],[/botoeira|chave/i,'botao',null],[/ilumina/i,'luz','Luz'],[/kvm|computador|\bpc\b/i,'tela',null],[/uplink|link/i,'elo','Uplink'],[/painel/i,'rele','Painel']];
 const tiDe = tipo => { const a = TI_TIPO.find(x => x[0].test(tipo)); const curto = s => s.length > 9 ? s.slice(0, 8) + '.' : s; return a ? {ic: a[1], nome: a[2] || curto(tipo.split(' ')[0])} : {ic: 'caixa', nome: curto(tipo)}; };
 const tiSvg = (k, x, y, s, cls) => `<g transform="translate(${x} ${y}) scale(${s / 24})" class="ti ${cls || ''}">${TI[k]}</g>`;
-const quebra = (s, max) => { const out = ['']; String(s).split(' ').forEach(w => { const u = out[out.length - 1]; if (!u) out[out.length - 1] = w; else if ((u + ' ' + w).length <= max) out[out.length - 1] = u + ' ' + w; else out.push(w); }); if (out.length > 2) { out.length = 2; out[1] += '…'; } return out; };
+const quebra = (s, max, nl = 2) => { const out = ['']; String(s).split(' ').forEach(w => { const u = out[out.length - 1]; if (!u) out[out.length - 1] = w; else if ((u + ' ' + w).length <= max) out[out.length - 1] = u + ' ' + w; else out.push(w); }); if (out.length > nl) { out.length = nl; out[nl - 1] += '…'; } return out; };
 const corta = (s, max) => s.length > max ? s.slice(0, max - 1).trim() + '…' : s;
 
 // "SecBox (6 un.)" ou "3 fontes sem etiqueta" valem mais de um equipamento
 const qtdDe = e => { const m = /\((\d+) un\.?\)/.exec(e.nome || '') || /^(\d+) [a-zà-ú]/.exec(e.nome || ''); return m ? Math.max(1, +m[1]) : 1; };
 function topoNo(T, s, cor, w){
-  const l = T.setores.get(s), sw = l.filter(ehSwitch), tit = quebra(s, Math.floor((w - 14) / 6.9));
-  const hc = 12 + tit.length * 15, un = []; sw.forEach(x => { const p = String(x.modelo || '').match(/\d+\s*P\b/gi); (p || ['']).forEach(q => un.push(q)); });
+  const l = T.setores.get(s), sw = l.filter(ehSwitch), tit = quebra(s, Math.floor((w - 14) / 6.9), 3);
+  const hc = 12 + tit.length * 15, un = []; sw.forEach(x => { const p = String(x.modelo || '').match(/\d+\s*P\b/gi); (p || ['']).forEach(q => un.push({q, on: noAr(x)})); });
   const tipos = new Map(); l.filter(e => !ehSwitch(e) && !(ehRoteador(e) && T.rot && e.id === T.rot.id)).forEach(e => { const i = tiDe(e.tipo || 'Outros'); const k = i.nome; if (!tipos.has(k)) tipos.set(k, Object.assign({n: 0}, i)); tipos.get(k).n += qtdDe(e); });
   const ic = [...tipos.values()].sort((a, b) => b.n - a.n), cw = 48, por = Math.max(2, Math.floor((w - 8) / cw)), ch = 52, lin = Math.ceil(ic.length / por);
   const hs = un.length ? un.length * 20 + 20 : 0, h = hc + 8 + hs + lin * ch + 6;
@@ -1319,8 +1344,8 @@ function topoNo(T, s, cor, w){
     tit.forEach((q, i) => g += `<text x="${x + w / 2}" y="${y + 19 + i * 15}" class="ttit">${esc(q)}</text>`);
     let yy = y + hc + 8;
     if (un.length) {
-      un.forEach(q => { const n = Math.min(12, Math.floor((w - 48) / 8)); g += `<rect x="${x + 8}" y="${yy}" width="${w - 16}" height="17" rx="3" class="tsu"/><circle cx="${x + 15}" cy="${yy + 8.5}" r="2" class="tled"/>`; for (let i = 0; i < n; i++) g += `<rect x="${x + 23 + i * 8}" y="${yy + 5}" width="5.500" height="7" rx="1" class="tport${i % 4 === 3 ? '' : ' on'}"/>`; if (q) g += `<text x="${x + w - 12}" y="${yy + 12}" class="tsq">${esc(q.replace(/\s/g, ''))}</text>`; yy += 20; });
-      g += `<text x="${x + w / 2}" y="${yy + 10}" class="tsn">${esc(corta(sw.map(x => x.nome).join(', '), Math.floor(w / 5.600)))}</text>`; yy += 20;
+      un.forEach(({q, on}) => { const n = Math.min(12, Math.floor((w - 48) / 8)); g += `<rect x="${x + 8}" y="${yy}" width="${w - 16}" height="17" rx="3" class="tsu"/><circle cx="${x + 15}" cy="${yy + 8.5}" r="2" class="tled${on ? '' : ' off'}"/>`; for (let i = 0; i < n; i++) g += `<rect x="${x + 23 + i * 8}" y="${yy + 5}" width="5.500" height="7" rx="1" class="tport${i % 4 === 3 || !on ? '' : ' on'}"/>`; if (q) g += `<text x="${x + w - 12}" y="${yy + 12}" class="tsq">${esc(q.replace(/\s/g, ''))}</text>`; yy += 20; });
+      g += `<text x="${x + w / 2}" y="${yy + 10}" class="tsn">${esc(corta(sw.every(noAr) ? sw.map(x => x.nome).join(', ') : 'Switch: ' + sw.find(x => !noAr(x)).status.toLowerCase(), Math.floor(w / 5.6)))}</text>`; yy += 20;
     }
     ic.forEach((i, k) => { const c = k % por, li = Math.floor(k / por), nl = li === lin - 1 ? ic.length - li * por : por, x0 = x + (w - nl * cw) / 2 + c * cw, y0 = yy + li * ch; g += `<rect x="${x0 + 8}" y="${y0 + 3}" width="32" height="32" rx="9" fill="${cor}" opacity=".14"/><g style="color:${cor};color:color-mix(in srgb,${cor} 62%,var(--text))">${tiSvg(i.ic, x0 + 13, y0 + 8, 22)}</g>`; const bw = String(i.n).length * 6.500 + 9; g += `<rect x="${x0 + 44 - bw}" y="${y0 - 2}" width="${bw}" height="15" rx="7.500" class="tbadge"/><text x="${x0 + 44 - bw / 2}" y="${y0 + 9}" class="tbn">${i.n}</text><text x="${x0 + 24}" y="${y0 + 45}" class="tlb">${esc(i.nome)}</text>`; });
     return g + '</g>';
@@ -1329,14 +1354,14 @@ function topoNo(T, s, cor, w){
 }
 function topoDesenho(T){
   const cor = {}; [...T.setores.keys()].forEach((s, i) => cor[s] = TOPO_CORES[i % TOPO_CORES.length]);
-  const W0 = 358, feitos = new Set(), GAP = 62;
+  const W0 = 358, feitos = new Set(), GAP = T.lig.some(l => l.reserva) ? 84 : 62;
   const arv = s => { feitos.add(s); const v = T.lig.filter(l => (l.a === s || l.b === s) && !feitos.has(l.a === s ? l.b : l.a)); v.forEach(l => feitos.add(l.a === s ? l.b : l.a)); const f = v.map(l => ({l, no: arv(l.a === s ? l.b : l.a)})); return {s, f, folhas: f.length ? f.reduce((n, x) => n + x.no.folhas, 0) : 1}; };
   let out = '';
   if (T.raiz) {
     const raiz = arv(T.raiz), cols = raiz.folhas, W = Math.max(W0, cols * 114), cw = W / cols, nw = Math.min(172, cw - 8);
     let linhas = '', nos = '', rot = '', H = 0;
     const topoY = T.rot || T.cadeia.length ? 122 : 6;
-    const pos = (n, x0, y) => { const larg = n.folhas * cw, cx = x0 + larg / 2, b = topoNo(T, n.s, cor[n.s], n.f.length > 1 ? Math.min(200, larg - 8) : nw); nos += b.draw(cx - b.w / 2, y); H = Math.max(H, y + b.h); let xf = x0; n.f.forEach(({l, no}) => { const fx = xf + no.folhas * cw / 2, y1 = y + b.h, y2 = y + b.h + GAP, cls = l.meio === 'Fibra' ? 'fib' : l.meio === 'Wi-Fi' ? 'wif' : 'cab'; const x1 = n.f.length > 1 ? cx + Math.max(-b.w / 2 + 22, Math.min(b.w / 2 - 22, (fx - cx) * .5)) : cx; linhas += `<path class="tl ${cls}" d="M${x1} ${y1}C${x1} ${y1 + GAP * .6} ${fx} ${y2 - GAP * .6} ${fx} ${y2}"/><circle cx="${fx}" cy="${y2}" r="4" class="tpt ${cls}"/>`; const tx = l.meio + (l.nome ? ' ' + l.nome : ''), pw = tx.length * 6.100 + 16; rot += `<g${l.rec ? ` data-act="open-rec" data-c="ligacoes" data-r="${l.rec}" class="tnode"` : ''}><rect x="${fx - pw / 2}" y="${y2 - 34}" width="${pw}" height="19" rx="9.500" class="tpill ${cls}"/><text x="${fx}" y="${y2 - 20.500}" class="tpx ${cls}">${esc(tx)}</text></g>`; pos(no, xf, y2); xf += no.folhas * cw; }); return cx; };
+    const pos = (n, x0, y) => { const larg = n.folhas * cw, cx = x0 + larg / 2, b = topoNo(T, n.s, cor[n.s], n.f.length > 1 ? Math.min(200, larg - 8) : nw); nos += b.draw(cx - b.w / 2, y); H = Math.max(H, y + b.h); let xf = x0; n.f.forEach(({l, no}) => { const fx = xf + no.folhas * cw / 2, y1 = y + b.h, y2 = y + b.h + GAP, cls = l.meio === 'Fibra' ? 'fib' : l.meio === 'Wi-Fi' ? 'wif' : l.meio === 'Comando' ? 'com' : 'cab', yp = y2 - (l.reserva ? 50 : 34); const x1 = n.f.length > 1 ? cx + Math.max(-b.w / 2 + 22, Math.min(b.w / 2 - 22, (fx - cx) * .5)) : cx; const fio = (c, dx) => `<path class="tl ${c}" d="M${x1 + dx} ${y1}C${x1 + dx} ${y1 + GAP * .6} ${fx + dx} ${y2 - GAP * .6} ${fx + dx} ${y2}"/>`; linhas += `${l.reserva ? fio('res', 9) : ''}${fio(cls, 0)}<circle cx="${fx}" cy="${y2}" r="4" class="tpt ${cls}"/>`; const tx = l.meio + (l.nome ? ' ' + l.nome : ''), pw = tx.length * 6.100 + 16; rot += `<g${abreLig(l) ? ` ${abreLig(l)} class="tnode"` : ''}><rect x="${fx - pw / 2}" y="${yp}" width="${pw}" height="19" rx="9.500" class="tpill ${cls}"/><text x="${fx}" y="${yp + 13.5}" class="tpx ${cls}">${esc(tx)}</text>${l.reserva ? `<rect x="${fx - 48}" y="${yp + 23}" width="96" height="16" rx="8" class="tpill res"/><text x="${fx}" y="${yp + 34.5}" class="tpx res">${esc(l.reserva)}</text>` : ''}</g>`; pos(no, xf, y2); xf += no.folhas * cw; }); return cx; };
     const cxr = pos(raiz, 0, topoY);
     // entrada da internet
     const ent = T.cadeia.map(x => ({n: x.charAt(0).toUpperCase() + x.slice(1), k: /internet/i.test(x) ? 'nuvem' : 'modem'})); if (T.rot) ent.push({n: T.rot.nome, k: 'rot', ip: T.rot.ip, st: noAr(T.rot) ? '' : T.rot.status, id: T.rot.id});
@@ -1357,7 +1382,7 @@ function topoDesenho(T){
     });
   }
   const amo = (c, n) => `<span><svg width="30" height="10" aria-hidden="true"><path class="tl ${c}" d="M2 5H28"/></svg>${n}</span>`;
-  return out + `<div class="tleg">${amo('cab', 'Cabo')}${amo('fib', 'Fibra')}${soltos.length && Object.keys(T.comando).length ? amo('com', 'Comando') : ''}${T.rot && !noAr(T.rot) ? amo('pen', 'A instalar') : ''}</div><p class="hint" style="margin:8px 2px 0">Toque em qualquer quadro para ver os equipamentos e IPs. Para registrar outra ligação, toque em ＋.</p>`;
+  return out + `<div class="tleg">${amo('cab', 'Cabo')}${amo('fib', 'Fibra')}${T.lig.some(l => l.reserva) ? amo('res', 'Reserva, ligar só se a fibra cair') : ''}${(soltos.length && Object.keys(T.comando).length) || T.lig.some(l => l.meio === 'Comando') ? amo('com', 'Comando') : ''}${T.rot && !noAr(T.rot) ? amo('pen', 'A instalar') : ''}</div><p class="hint" style="margin:8px 2px 0">Toque em qualquer quadro para ver os equipamentos e IPs. Para registrar outra ligação, toque em ＋.</p>`;
 }
 function topoSetor(s){
   const T = topoDados(topoObraId), l = T.setores.get(s); if (!l) return;
