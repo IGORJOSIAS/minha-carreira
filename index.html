@@ -335,7 +335,7 @@ const COLL_ADM = {id:'administrativas', name:'Pendências administrativas', icon
   {key:'ref', label:'Referência', type:'text'},
   {key:'obra', label:'Obra', type:'link', target:'obras'}
 ]};
-const APP_VERSION = '1.32';
+const APP_VERSION = '1.33';
 const SEED_PLANO = false; // false = app vazio (seus dados entram pelo backup)
 
 /* ---------- utilidades ---------- */
@@ -1249,7 +1249,7 @@ function topoDados(id){
     const de = nomeDe(a.s, a.d), para = nomeDe(b.s, b.d), g = guardada(e), fibra = /^fibra$/i.test(e.tipo);
     const l = add(de, para, fibra && !g ? 'Fibra' : 'Cabo', g ? catDe(e) : e.codigo), x = l || lig.find(l => (l.a === de && l.b === para) || (l.a === para && l.b === de)); if (!x) return;
     if (l) l.eq = e.id;
-    if (g) { x.nome = catDe(e) || x.nome; x.reserva = 'Fibra guardada'; x.guardada = true; }
+    if (g) { x.nome = catDe(e) || x.nome; const pt = /entra na porta (\d+)/i.exec(e.obs || ''); if (pt) x.porta = pt[1]; x.reserva = 'Fibra guardada'; x.guardada = true; }
     else if (!l) { if (x.eq && x.eq !== e.id) x.reserva = x.reserva || 'Reserva ' + e.codigo; }
     else { const c = cabo(e.modelo) || cabo(e.obs); if (c) l.reserva = c.toUpperCase() + ' reserva'; }
   });
@@ -1374,7 +1374,7 @@ function topoDesenho(T){
     const raiz = arv(T.raiz), cols = raiz.folhas, W = Math.max(W0, cols * 114), cw = W / cols, nw = Math.min(172, cw - 8);
     let linhas = '', nos = '', rot = '', H = 0;
     const topoY = T.rot || T.cadeia.length ? 122 : 6;
-    const pos = (n, x0, y) => { const larg = n.folhas * cw, cx = x0 + larg / 2, b = topoNo(T, n.s, cor[n.s], n.f.length > 1 ? Math.min(200, larg - 8) : nw); nos += b.draw(cx - b.w / 2, y); H = Math.max(H, y + b.h); let xf = x0; n.f.forEach(({l, no}) => { const fx = xf + no.folhas * cw / 2, y1 = y + b.h, y2 = y + b.h + GAP, cls = l.meio === 'Fibra' ? 'fib' : l.meio === 'Wi-Fi' ? 'wif' : l.meio === 'Comando' ? 'com' : 'cab', yp = y2 - (l.reserva ? 50 : 34); const x1 = n.f.length > 1 ? cx + Math.max(-b.w / 2 + 22, Math.min(b.w / 2 - 22, (fx - cx) * .5)) : cx; const fio = (c, dx) => `<path class="tl ${c}" d="M${x1 + dx} ${y1}C${x1 + dx} ${y1 + GAP * .6} ${fx + dx} ${y2 - GAP * .6} ${fx + dx} ${y2}"/>`; linhas += `${l.reserva ? fio(l.guardada ? 'gua' : 'res', 9) : ''}${fio(cls, 0)}<circle cx="${fx}" cy="${y2}" r="4" class="tpt ${cls}"/>`; const tx = l.meio + (l.nome ? ' ' + l.nome : ''), pw = tx.length * 6.100 + 16; rot += `<g${abreLig(l) ? ` ${abreLig(l)} class="tnode"` : ''}><rect x="${fx - pw / 2}" y="${yp}" width="${pw}" height="19" rx="9.500" class="tpill ${cls}"/><text x="${fx}" y="${yp + 13.5}" class="tpx ${cls}">${esc(tx)}</text>${l.reserva ? `<rect x="${fx - 48}" y="${yp + 23}" width="96" height="16" rx="8" class="tpill ${l.guardada ? 'gua' : 'res'}"/><text x="${fx}" y="${yp + 34.5}" class="tpx ${l.guardada ? 'gua' : 'res'}">${esc(l.reserva)}</text>` : ''}</g>`; pos(no, xf, y2); xf += no.folhas * cw; }); return cx; };
+    const pos = (n, x0, y) => { const larg = n.folhas * cw, cx = x0 + larg / 2, b = topoNo(T, n.s, cor[n.s], n.f.length > 1 ? Math.min(200, larg - 8) : nw); nos += b.draw(cx - b.w / 2, y); H = Math.max(H, y + b.h); let xf = x0; n.f.forEach(({l, no}) => { const fx = xf + no.folhas * cw / 2, y1 = y + b.h, y2 = y + b.h + GAP, cls = l.meio === 'Fibra' ? 'fib' : l.meio === 'Wi-Fi' ? 'wif' : l.meio === 'Comando' ? 'com' : 'cab', yp = y2 - (l.reserva ? 50 : 34); const x1 = n.f.length > 1 ? cx + Math.max(-b.w / 2 + 22, Math.min(b.w / 2 - 22, (fx - cx) * .5)) : cx; const fio = (c, dx) => `<path class="tl ${c}" d="M${x1 + dx} ${y1}C${x1 + dx} ${y1 + GAP * .6} ${fx + dx} ${y2 - GAP * .6} ${fx + dx} ${y2}"/>`; linhas += `${l.reserva ? fio(l.guardada ? 'gua' : 'res', 9) : ''}${fio(cls, 0)}<circle cx="${fx}" cy="${y2}" r="4" class="tpt ${cls}"/>`; const tx = l.porta ? (l.nome || l.meio) + ' porta ' + l.porta : l.meio + (l.nome ? ' ' + l.nome : ''), pw = tx.length * 6.100 + 16; rot += `<g${abreLig(l) ? ` ${abreLig(l)} class="tnode"` : ''}><rect x="${fx - pw / 2}" y="${yp}" width="${pw}" height="19" rx="9.500" class="tpill ${cls}"/><text x="${fx}" y="${yp + 13.5}" class="tpx ${cls}">${esc(tx)}</text>${l.reserva ? `<rect x="${fx - 48}" y="${yp + 23}" width="96" height="16" rx="8" class="tpill ${l.guardada ? 'gua' : 'res'}"/><text x="${fx}" y="${yp + 34.5}" class="tpx ${l.guardada ? 'gua' : 'res'}">${esc(l.reserva)}</text>` : ''}</g>`; pos(no, xf, y2); xf += no.folhas * cw; }); return cx; };
     const cxr = pos(raiz, 0, topoY);
     // entrada da internet
     const ent = T.cadeia.map(x => ({n: x.charAt(0).toUpperCase() + x.slice(1), k: /internet/i.test(x) ? 'nuvem' : 'modem'})); if (T.rot) ent.push({n: T.rot.nome, k: 'rot', ip: T.rot.ip, st: noAr(T.rot) ? '' : T.rot.status, id: T.rot.id});
