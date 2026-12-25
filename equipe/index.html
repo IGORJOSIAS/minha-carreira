@@ -335,7 +335,7 @@ const COLL_ADM = {id:'administrativas', name:'Pendências administrativas', icon
   {key:'ref', label:'Referência', type:'text'},
   {key:'obra', label:'Obra', type:'link', target:'obras'}
 ]};
-const APP_VERSION = '1.35';
+const APP_VERSION = '1.36';
 const SEED_PLANO = false; // false = app vazio (seus dados entram pelo backup)
 
 /* ---------- utilidades ---------- */
@@ -1352,7 +1352,7 @@ function modeloDe(e){
   const m = String(e.modelo || '').trim(), cabo = SEM_MODELO.test(e.tipo || '');
   if (cabo && !/^intelbras/i.test(m)) return null;
   const nome = m.replace(/\([^)]*\)/g, '').split(/[,;](?!\d)/)[0].replace(/^lote\s+/i, '').replace(/\s+/g, ' ').trim();
-  return {nome: /^(a (definir|confirmar)|provis[óo]ri)/i.test(nome) ? '' : nome, falta: !m || /hip[óo]tese|a confirmar|a definir|n[ãa]o informado|provis[óo]ri/i.test(m)};
+  return {nome: /^(a (definir|confirmar)|provis[óo]ri)/i.test(nome) ? '' : nome, falta: /hip[óo]tese|(^|modelo |\()a confirmar|a definir|provis[óo]ri/i.test(m)};
 }
 function modelosDe(l){
   const g = new Map(); l.forEach(e => { const m = modeloDe(e); if (!m) return; const k = m.nome.toLowerCase() + '|' + m.falta; if (!g.has(k)) g.set(k, Object.assign({n: 0}, m)); g.get(k).n += qtdDe(e); });
@@ -1367,7 +1367,7 @@ function topoNo(T, s, cor, w){
   const l = T.setores.get(s), sw = l.filter(ehSwitch), tit = quebra(s, Math.floor((w - 14) / 6.9), 3);
   const hc = 12 + tit.length * 15, un = []; sw.forEach(x => { const p = String(x.modelo || '').match(/\d+\s*P\b/gi); (p || ['']).forEach(q => un.push({q, on: noAr(x)})); });
   const tipos = new Map(); l.filter(e => !ehSwitch(e) && !(ehRoteador(e) && T.rot && e.id === T.rot.id)).forEach(e => { const i = tiDe(e.tipo || 'Outros'); const k = i.nome; if (!tipos.has(k)) tipos.set(k, Object.assign({n: 0, l: []}, i)); tipos.get(k).n += qtdDe(e); tipos.get(k).l.push(e); });
-  const ic = [...tipos.values()].sort((a, b) => b.n - a.n), max = Math.floor((w - 50) / 5);
+  const ic = [...tipos.values()].sort((a, b) => b.n - a.n), max = Math.floor((w - 50) / 5.2);
   ic.forEach(i => { i.m = linhasModelo(i.l, max); i.h = Math.max(38, 18 + i.m.length * 12 + 5); });
   const ms = linhasModelo(sw, Math.floor((w - 12) / 5.4), 'modelo a confirmar'), hl = ic.reduce((n, i) => n + i.h, 0);
   const hs = un.length ? un.length * 20 + 20 + ms.length * 13 : 0, h = hc + 8 + hs + hl + 4;
@@ -1422,7 +1422,7 @@ function topoDesenho(T){
 function topoSetor(s){
   const T = topoDados(topoObraId), l = T.setores.get(s); if (!l) return;
   const g = new Map(); l.forEach(e => { const k = e.tipo || 'Outros'; if (!g.has(k)) g.set(k, []); g.get(k).push(e); });
-  openSheet(s, [...g].sort((a, b) => b[1].length - a[1].length).map(([k, v]) => `<div class="section-title tsec"><svg width="18" height="18" viewBox="0 0 24 24" class="ti" aria-hidden="true">${TI[ehSwitch({tipo: k}) ? 'roteador' : tiDe(k).ic]}</svg>${esc(k)} · ${v.reduce((n, e) => n + qtdDe(e), 0)}</div><div class="card">${v.map(r => linhaItem(Object.assign({}, r, {setor: ''}), coll('equipamentos'), [r.modelo || (SEM_MODELO.test(r.tipo || '') ? '' : 'modelo a confirmar'), r.porta ? 'porta ' + r.porta : '', noAr(r) ? '' : r.status].filter(Boolean).join(' · '))).join('')}</div>`).join(''), null);
+  openSheet(s, [...g].sort((a, b) => b[1].length - a[1].length).map(([k, v]) => `<div class="section-title tsec"><svg width="18" height="18" viewBox="0 0 24 24" class="ti" aria-hidden="true">${TI[ehSwitch({tipo: k}) ? 'roteador' : tiDe(k).ic]}</svg>${esc(k)} · ${v.reduce((n, e) => n + qtdDe(e), 0)}</div><div class="card">${v.map(r => linhaItem(Object.assign({}, r, {setor: ''}), coll('equipamentos'), [r.modelo, r.porta ? 'porta ' + r.porta : '', noAr(r) ? '' : r.status].filter(Boolean).join(' · '))).join('')}</div>`).join(''), null);
 }
 
 /* ---------- página da obra ---------- */
