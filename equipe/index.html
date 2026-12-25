@@ -335,7 +335,7 @@ const COLL_ADM = {id:'administrativas', name:'Pendências administrativas', icon
   {key:'ref', label:'Referência', type:'text'},
   {key:'obra', label:'Obra', type:'link', target:'obras'}
 ]};
-const APP_VERSION = '1.36';
+const APP_VERSION = '1.37';
 const SEED_PLANO = false; // false = app vazio (seus dados entram pelo backup)
 
 /* ---------- utilidades ---------- */
@@ -424,7 +424,7 @@ function seed(){
       {key:'codigo', label:'Nº', type:'text'},
       {key:'status', label:'Status', type:'choice', options:['Instalado','Funcionando','Testado','A instalar','Em estoque','Com defeito','Removido','Substituído']},
       {key:'ip', label:'IP', type:'text'},
-      {key:'porta', label:'Porta', type:'text'},
+      {key:'porta', label:'Porta do switch', type:'text'},
       {key:'tipo', label:'Tipo', type:'text'},
       {key:'fase', label:'Fase', type:'choice', options:['F1','F2','F3']},
       {key:'obra', label:'Obra', type:'link', target:'obras'},
@@ -1047,9 +1047,11 @@ function renderBusca(q){
   if (mans.length) { total += mans.length; h += `<div class="section-title">Manuais · ${mans.length}</div><div class="card">${mans.map(linhaManual).join('')}</div>`; }
   return total ? h : '<div class="empty">Nada encontrado.</div>';
 }
+// a coluna Porta é a do switch: dizer isso, para não parecer porta de passagem
+const portaSw = r => r.porta ? 'porta ' + r.porta + ' do switch' : '';
 function linhaItem(r, c, extra){
   const info = [r.codigo, extra, r.setor, r.data ? fmtD(r.data) : '', r.situacao || r.resultado || r.resumo].filter(Boolean).join(' · ');
-  return `<div class="obra-row" data-act="open-rec" data-c="${c.id}" data-r="${r.id}"><div class="what"><b class="l2">${esc(recTitle(r, c))}</b><div class="muted">${esc(info)}</div></div>${r.ip ? `<button class="ipbtn" data-act="copy" data-v="${esc(r.ip)}" aria-label="Copiar IP">${esc(r.ip)}</button>` : ''}</div>`;
+  return `<div class="obra-row" data-act="open-rec" data-c="${c.id}" data-r="${r.id}"><div class="what"><b class="l2">${esc(recTitle(r, c))}</b>${r.onde ? `<div>${esc(r.onde)}</div>` : ''}<div class="muted">${esc(info)}</div></div>${r.ip ? `<button class="ipbtn" data-act="copy" data-v="${esc(r.ip)}" aria-label="Copiar IP">${esc(r.ip)}</button>` : ''}</div>`;
 }
 
 /* ---------- manuais (links dos fabricantes + os que você adicionar) ---------- */
@@ -1295,7 +1297,7 @@ function renderTopo(){
   if (topoModo === 'desenho') return h + topoDesenho(T);
   const cor = {}; [...T.setores.keys()].forEach((s, i) => cor[s] = TOPO_CORES[i % TOPO_CORES.length]);
   const resumo = l => { const t = {}; l.forEach(e => { const k = e.tipo || 'Outros'; t[k] = (t[k] || 0) + 1; }); return Object.entries(t).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<span class="pill">${esc(k)} <b>${n}</b></span>`).join(''); };
-  const cartao = s => { const l = T.setores.get(s), sw = l.filter(ehSwitch); return `<details class="tcard" style="--c:${cor[s]}"><summary><span class="tset">${esc(s)}</span>${sw.length ? `<span class="tsw">${esc(sw.map(x => x.nome + (x.modelo ? ' · ' + x.modelo : '')).join(' / '))}</span>` : ''}<span class="tpills">${resumo(l)}</span></summary><div class="tlist">${l.map(r => linhaItem(Object.assign({}, r, {setor: ''}), coll('equipamentos'), [r.tipo, r.modelo, r.porta ? 'porta ' + r.porta : '', noAr(r) ? '' : r.status].filter(Boolean).join(' · '))).join('')}</div></details>`; };
+  const cartao = s => { const l = T.setores.get(s), sw = l.filter(ehSwitch); return `<details class="tcard" style="--c:${cor[s]}"><summary><span class="tset">${esc(s)}</span>${sw.length ? `<span class="tsw">${esc(sw.map(x => x.nome + (x.modelo ? ' · ' + x.modelo : '')).join(' / '))}</span>` : ''}<span class="tpills">${resumo(l)}</span></summary><div class="tlist">${l.map(r => linhaItem(Object.assign({}, r, {setor: ''}), coll('equipamentos'), [r.tipo, r.modelo, portaSw(r), noAr(r) ? '' : r.status].filter(Boolean).join(' · '))).join('')}</div></details>`; };
   const feitos = new Set();
   const ramo = s => { feitos.add(s); const viz = T.lig.filter(l => (l.a === s || l.b === s) && !feitos.has(l.a === s ? l.b : l.a)); viz.forEach(l => feitos.add(l.a === s ? l.b : l.a)); return cartao(s) + (viz.length ? `<div class="tfilhos">${viz.map(l => { const f = l.a === s ? l.b : l.a; return `<div class="tramo ${l.meio === 'Fibra' ? 'fibra' : l.meio === 'Wi-Fi' || l.meio === 'Comando' ? 'wifi' : ''}">${abreLig(l) ? `<button class="tlig" ${abreLig(l)}>` : '<span class="tlig">'}${esc(l.meio)}${l.nome ? ' · ' + esc(l.nome) : ''}${l.reserva ? ' + ' + esc(l.reserva) : ''}${abreLig(l) ? '</button>' : '</span>'}${ramo(f)}</div>`; }).join('')}</div>` : ''); };
   if (T.cadeia.length || T.rot) h += `<div class="ttopo">${T.cadeia.map(x => `<div class="tno">${esc(x.charAt(0).toUpperCase() + x.slice(1))}</div><i></i>`).join('')}${T.rot ? `<div class="tno forte" data-act="open-rec" data-c="equipamentos" data-r="${T.rot.id}">${esc(T.rot.nome)}${T.rot.ip ? `<small>${esc(T.rot.ip)}</small>` : ''}${noAr(T.rot) ? '' : `<small class="tfalta">${esc(T.rot.status)}</small>`}</div><i class="${noAr(T.rot) ? '' : 'pend'}"></i>` : ''}</div>`;
@@ -1422,7 +1424,7 @@ function topoDesenho(T){
 function topoSetor(s){
   const T = topoDados(topoObraId), l = T.setores.get(s); if (!l) return;
   const g = new Map(); l.forEach(e => { const k = e.tipo || 'Outros'; if (!g.has(k)) g.set(k, []); g.get(k).push(e); });
-  openSheet(s, [...g].sort((a, b) => b[1].length - a[1].length).map(([k, v]) => `<div class="section-title tsec"><svg width="18" height="18" viewBox="0 0 24 24" class="ti" aria-hidden="true">${TI[ehSwitch({tipo: k}) ? 'roteador' : tiDe(k).ic]}</svg>${esc(k)} · ${v.reduce((n, e) => n + qtdDe(e), 0)}</div><div class="card">${v.map(r => linhaItem(Object.assign({}, r, {setor: ''}), coll('equipamentos'), [r.modelo, r.porta ? 'porta ' + r.porta : '', noAr(r) ? '' : r.status].filter(Boolean).join(' · '))).join('')}</div>`).join(''), null);
+  openSheet(s, [...g].sort((a, b) => b[1].length - a[1].length).map(([k, v]) => `<div class="section-title tsec"><svg width="18" height="18" viewBox="0 0 24 24" class="ti" aria-hidden="true">${TI[ehSwitch({tipo: k}) ? 'roteador' : tiDe(k).ic]}</svg>${esc(k)} · ${v.reduce((n, e) => n + qtdDe(e), 0)}</div><div class="card">${v.map(r => linhaItem(Object.assign({}, r, {setor: '', onde: /facial/i.test(r.tipo || '') && r.local !== r.nome ? r.local : ''}), coll('equipamentos'), [r.modelo, portaSw(r), noAr(r) ? '' : r.status].filter(Boolean).join(' · '))).join('')}</div>`).join(''), null);
 }
 
 /* ---------- página da obra ---------- */
@@ -1456,7 +1458,7 @@ function renderObra(id){
   if (lista.length) {
     const grupos = {}; lista.forEach(r => { const k = r.setor || 'Sem setor'; (grupos[k] = grupos[k] || []).push(r); });
     h += `<div class="section-title">Equipamentos por setor · ${lista.length}</div>`;
-    for (const k in grupos) { const tipos = {}; grupos[k].forEach(r => { const t = r.tipo || 'Outros'; tipos[t] = (tipos[t] || 0) + 1; }); h += `<details class="card setor" ${termos.length ? 'open' : ''}><summary><b>${esc(k)}</b><span class="muted">${esc(Object.entries(tipos).map(([t, n]) => t + ' ' + n).join(' · '))}</span></summary>${grupos[k].map(r => linhaItem(r, ec, [r.tipo, r.porta ? 'porta ' + r.porta : ''].filter(Boolean).join(' · ')).replace(' · ' + esc(k), '')).join('')}</details>`; }
+    for (const k in grupos) { const tipos = {}; grupos[k].forEach(r => { const t = r.tipo || 'Outros'; tipos[t] = (tipos[t] || 0) + 1; }); h += `<details class="card setor" ${termos.length ? 'open' : ''}><summary><b>${esc(k)}</b><span class="muted">${esc(Object.entries(tipos).map(([t, n]) => t + ' ' + n).join(' · '))}</span></summary>${grupos[k].map(r => linhaItem(r, ec, [r.tipo, portaSw(r)].filter(Boolean).join(' · ')).replace(' · ' + esc(k), '')).join('')}</details>`; }
   } else if (termos.length) h += '<div class="empty">Nada encontrado.</div>';
   return h;
 }
