@@ -335,7 +335,7 @@ const COLL_ADM = {id:'administrativas', name:'Pendências administrativas', icon
   {key:'ref', label:'Referência', type:'text'},
   {key:'obra', label:'Obra', type:'link', target:'obras'}
 ]};
-const APP_VERSION = '1.33';
+const APP_VERSION = '1.34';
 const SEED_PLANO = false; // false = app vazio (seus dados entram pelo backup)
 
 /* ---------- utilidades ---------- */
@@ -1249,7 +1249,9 @@ function topoDados(id){
     const de = nomeDe(a.s, a.d), para = nomeDe(b.s, b.d), g = guardada(e), fibra = /^fibra$/i.test(e.tipo);
     const l = add(de, para, fibra && !g ? 'Fibra' : 'Cabo', g ? catDe(e) : e.codigo), x = l || lig.find(l => (l.a === de && l.b === para) || (l.a === para && l.b === de)); if (!x) return;
     if (l) l.eq = e.id;
-    if (g) { x.nome = catDe(e) || x.nome; const pt = /entra na porta (\d+)/i.exec(e.obs || ''); if (pt) x.porta = pt[1]; x.reserva = 'Fibra guardada'; x.guardada = true; }
+    const pt = /entra na porta (\d+)/i.exec(e.obs || ''); if (pt) x.porta = pt[1];
+    if (/^uplink$/i.test(e.tipo || '') && pt) x.nome = catDe(e) || x.nome;
+    if (g) { x.nome = catDe(e) || x.nome; x.reserva = 'Fibra guardada'; x.guardada = true; }
     else if (!l) { if (x.eq && x.eq !== e.id) x.reserva = x.reserva || 'Reserva ' + e.codigo; }
     else { const c = cabo(e.modelo) || cabo(e.obs); if (c) l.reserva = c.toUpperCase() + ' reserva'; }
   });
