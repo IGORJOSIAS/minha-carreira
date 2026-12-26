@@ -293,6 +293,10 @@ table.tv td:last-child,table.tv th:last-child{text-align:right;font-variant-nume
 .l2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .ipbtn{border:0;border-radius:8px;background:var(--accent-soft);color:var(--accent);font-weight:600;font-size:13px;padding:8px 9px;cursor:pointer;white-space:nowrap;max-width:46%;overflow:hidden;text-overflow:ellipsis}
 details.setor{margin-bottom:10px}details.setor summary{cursor:pointer;display:flex;flex-direction:column;gap:3px;list-style:none;min-height:36px;justify-content:center}details.setor[open] summary{margin-bottom:10px}
+.esc{margin-bottom:10px}.escm>summary{list-style:none}.escm>summary::-webkit-details-marker{display:none}.esc>summary{list-style:none;cursor:pointer}.esc>summary::-webkit-details-marker{display:none}
+.esc .cab{display:flex;align-items:baseline;gap:10px}.esc .cab b{flex:1;min-width:0;font-size:17px;line-height:1.25;overflow-wrap:anywhere}.esc .cab span{font-size:15px;color:var(--text-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.esc .cab .fim{color:var(--good);font-weight:600}.esc p{margin:4px 0 0;font-size:15px;line-height:1.4;overflow-wrap:anywhere}.esc .track{margin-top:10px}
+.esc .fases{margin-top:12px}.esc .fases .list-item{padding:9px 0}.esc .rot{margin-top:12px;font-size:13px;color:var(--text-2)}
 details.ficha{border-top:1px solid var(--line);padding:11px 0}details.ficha:first-child{border-top:0}details.ficha summary{cursor:pointer;font-weight:600}details.ficha p{white-space:pre-line;margin:8px 0 2px;font-size:14px}
 details.tvw summary{font-size:12px;color:var(--text-2);cursor:pointer;margin-top:4px}
 </style>
@@ -335,7 +339,7 @@ const COLL_ADM = {id:'administrativas', name:'Pendências administrativas', icon
   {key:'ref', label:'Referência', type:'text'},
   {key:'obra', label:'Obra', type:'link', target:'obras'}
 ]};
-const APP_VERSION = '1.37';
+const APP_VERSION = '1.38';
 const SEED_PLANO = false; // false = app vazio (seus dados entram pelo backup)
 
 /* ---------- utilidades ---------- */
@@ -828,7 +832,7 @@ function header(title, sub, actions){
 }
 // Logo da GPA em traço, repetido três vezes no fundo.
 $('#fundo').innerHTML = '<svg viewBox="34 37 688 227"><path fill-rule="evenodd" d="M235 37H96C55 37 34 58 34 100V201C34 243 55 264 96 264H236A21 21 0 0 0 257 243V155A21 21 0 0 0 236 134H166V176H216V222H96Q76 222 76 202V99Q76 79 96 79H235ZM321 264H279V58A21 21 0 0 1 300 37H443C485 37 506 58 506 100V122C506 164 485 185 443 185H321ZM321 79V143H443Q464 143 464 122V100Q464 79 443 79ZM506 264L592 37H636L722 264H675L614 101L553 264Z"/></svg>'.repeat(3);
-const TELAS = {painel: () => renderHoje(), obra: () => renderObra(view), metasobra: () => renderMetasObra(), prio: () => renderPrio(), topo: () => renderTopo(), listas: () => view ? renderLista(view) : renderListas(), auto: () => renderAuto(), manuais: () => renderManuais(), estoque: () => renderEstoque(), indicadores: () => renderPainel(), avisos: () => renderAvisos(), planilha: () => renderPlanilha(), backup: () => renderBackup(), exportar: () => renderExportar(), mais: () => renderMais()};
+const TELAS = {painel: () => renderHoje(), obra: () => renderObra(view), metasobra: () => renderMetasObra(), escopo: () => renderEscopo(), prio: () => renderPrio(), topo: () => renderTopo(), listas: () => view ? renderLista(view) : renderListas(), auto: () => renderAuto(), manuais: () => renderManuais(), estoque: () => renderEstoque(), indicadores: () => renderPainel(), avisos: () => renderAvisos(), planilha: () => renderPlanilha(), backup: () => renderBackup(), exportar: () => renderExportar(), mais: () => renderMais()};
 function render(){
   document.querySelectorAll('#tabs [data-tab]').forEach(b => { const on = b.dataset.tab === raiz; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   $('#main').innerHTML = (TELAS[tab] || TELAS.mais)(); rolagem();
@@ -1447,6 +1451,8 @@ function renderObra(id){
     if (cr.length) h += `<div class="card" style="margin-bottom:24px"><div style="display:flex;align-items:baseline;gap:8px"><b style="font-size:28px;letter-spacing:-.02em">${pct}%</b><span class="muted" style="font-size:15px">${ok} de ${cr.length} metas feitas</span></div><div class="track" style="margin-top:8px"><div class="fill" style="width:${pct}%;background:var(--good)"></div></div></div>`;
     const lig = (cid, det) => { const x = coll(cid), lf = x && x.fields.find(f => f.type === 'link' && f.target === 'obras'); return lf && da(cid).length ? linhaLista(x, det, `data-lf="${lf.key}" data-lv="${esc(id)}"`) : ''; };
     const pend = da('pendencias').filter(p => !isDone(p.situacao)).length, tes = da('testes'), usadas = ['cronograma', 'pendencias', 'diario', 'equipamentos', 'testes', 'fichas', 'materiais', 'movimentos'];
+    const E = escopoDados(id);
+    if (E.locais.length || E.mats.length) h += grupo(linhaMenu('lista', '#0a6fe0', 'Escopo da obra', E.locais.length ? E.prontos + ' de ' + E.locais.length + ' locais' : E.mats.length + ' itens', `data-act="escopo-ver" data-r="${esc(id)}"`));
     h += grupo((cr.length ? (EQUIPE ? lig('cronograma', cr.length) : linhaMenu('alvo', '#248a3d', 'Metas', cr.length - ok ? 'faltam ' + (cr.length - ok) : 'todas feitas', `data-act="obra-metas" data-r="${esc(id)}"`)) : '') + lig('pendencias', pend ? pend + ' em aberto' : 'em dia') + lig('diario', da('diario').length));
     h += grupo((eq.length ? linhaMenu('rede', '#0f8a8a', 'Topologia da rede', '', `data-act="topo-ver" data-r="${esc(id)}"`) : '') + lig('equipamentos', eq.length) + (daAba ? '' : linhaMenu('caixa', '#9a6a3c', 'Estoque', da('materiais').length, `data-act="open-estoque" data-r="${esc(id)}"`)) + lig('testes', tes.filter(t => t.resultado === 'Aprovado').length + ' de ' + tes.length));
     h += grupo((EQUIPE ? '' : lig('cronograma', cr.length)) + S.collections.filter(x => !usadas.includes(x.id)).map(x => lig(x.id, da(x.id).length)).join('') + ONE_PAGE);
@@ -1460,6 +1466,56 @@ function renderObra(id){
     h += `<div class="section-title">Equipamentos por setor · ${lista.length}</div>`;
     for (const k in grupos) { const tipos = {}; grupos[k].forEach(r => { const t = r.tipo || 'Outros'; tipos[t] = (tipos[t] || 0) + 1; }); h += `<details class="card setor" ${termos.length ? 'open' : ''}><summary><b>${esc(k)}</b><span class="muted">${esc(Object.entries(tipos).map(([t, n]) => t + ' ' + n).join(' · '))}</span></summary>${grupos[k].map(r => linhaItem(r, ec, [r.tipo, portaSw(r)].filter(Boolean).join(' · ')).replace(' · ' + esc(k), '')).join('')}</details>`; }
   } else if (termos.length) h += '<div class="empty">Nada encontrado.</div>';
+  return h;
+}
+
+/* ---------- escopo: o que foi contratado, por local e por material ---------- */
+// Tudo vem das listas "Frentes da obra" e "Checklist de materiais", que a planilha atualiza. Nada de obra fica escrito aqui.
+let escObra = null, escModo = 'local';
+const escAb = new Set(); // cartões abertos na tela
+const FASES_ESC = ['infra', 'cabeamento', 'equip', 'config', 'testes', 'aceite'];
+document.addEventListener('toggle', e => { const k = e.target.dataset && e.target.dataset.esc; if (k) escAb[e.target.open ? 'add' : 'delete'](k); }, true);
+function escopoDados(id){
+  const c = coll('frentes'), da = cid => coll(cid) ? recs(cid).filter(r => r.obra === id) : [];
+  // Mesma conta da planilha: concluído vale 1 e parcial vale meio, só nas fases que se aplicam.
+  const locais = da('frentes').map(r => {
+    const f = FASES_ESC.map(k => ({nome: (fld(c, k) || {}).label || k, v: r[k]})).filter(x => x.v && x.v !== 'Não se aplica');
+    const p = f.reduce((a, x) => a + (isDone(x.v) ? 1 : x.v === 'Parcial' ? .5 : 0), 0);
+    return {r, f, p, pct: f.length ? Math.round(100 * p / f.length) : r.avanco ?? null, fora: !f.length && FASES_ESC.some(k => r[k])};
+  }).filter(x => !x.fora); // sem nenhuma fase aplicável é linha de referência, não local
+  const n = locais.reduce((a, x) => a + x.f.length, 0);
+  return {locais, prontos: locais.filter(x => x.pct === 100).length, pct: n ? Math.floor(100 * locais.reduce((a, x) => a + x.p, 0) / n) : null, mats: da('checkmat').filter(r => /contrato/i.test(r.grupo || ''))};
+}
+const escBadge = v => `<span class="badge ${isDone(v) ? 'ok' : /^(Parcial|A conf)/.test(v) ? 'warn' : ''}">${esc(v)}</span>`;
+function escLocal(x){
+  const r = x.r, fim = x.pct === 100, k = 'l:' + r.id;
+  return `<details class="card esc" data-esc="${esc(k)}" ${escAb.has(k) ? 'open' : ''}><summary><div class="cab"><b>${esc(r.frente)}</b>${x.pct == null ? '' : `<span class="${fim ? 'fim' : ''}">${fim ? 'Pronto' : x.pct + '%'}</span>`}</div>${r.escopo ? `<p>${esc(r.escopo)}</p>` : ''}${x.pct == null || fim ? '' : `<div class="track"><div class="fill" style="width:${x.pct}%;background:var(--good)"></div></div>`}</summary>
+    <div class="fases">${x.f.map(f => `<div class="list-item"><span>${esc(f.nome)}</span>${escBadge(f.v)}</div>`).join('')}</div>
+    ${r.proximo ? `<div class="rot">Próximo passo</div><p>${esc(r.proximo)}</p>` : ''}${r.obs ? `<div class="rot">Observação</div><p>${esc(r.obs)}</p>` : ''}</details>`;
+}
+function escMat(r){
+  const k = 'm:' + r.id, u = r.unidade ? ' ' + r.unidade : '', q = r.qtd == null ? '' : fmtN(r.qtd) + u;
+  const st = r.tem === 'Sim' ? ['ok', 'Na obra'] : r.tem === 'Não' ? ['bad', 'Falta' + (r.falta ? ' ' + fmtN(r.falta) + u : '')] : r.tem === 'Parcial' ? ['warn', r.falta ? 'Falta ' + fmtN(r.falta) + u : 'Parcial'] : ['', r.tem || 'A conferir'];
+  return `<details class="ficha escm" data-esc="${esc(k)}" ${escAb.has(k) ? 'open' : ''}><summary><div style="display:flex;align-items:center;gap:10px"><span style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(r.material)}</span><span class="badge ${st[0]}">${esc(st[1])}</span></div><div class="muted">${esc([q && 'Contrato: ' + q, r.onde].filter(Boolean).join(' · '))}</div></summary>${r.obs ? `<p>${esc(r.obs)}</p>` : '<p>Sem observação.</p>'}</details>`;
+}
+function renderEscopo(){
+  const temEsc = o => { const e = escopoDados(o.id); return e.locais.length || e.mats.length; }, obras = recs('obras').filter(temEsc);
+  const o = obras.find(x => x.id === escObra) || obras.find(x => x.id === (obraAtual() || {}).id) || obras[0], y = S.meta.sync;
+  header('Escopo', o ? o.obra : '', y && y.url ? '<button class="iconbtn" data-act="sync-now">Atualizar</button>' : '');
+  if (!o) return '<div class="empty">O escopo vem da planilha da obra. Ligue o app à planilha em Mais para ele aparecer aqui.</div>';
+  const E = escopoDados(o.id), modo = !E.locais.length ? 'mat' : !E.mats.length ? 'local' : escModo;
+  let h = obras.length > 1 ? `<div class="chips">${obras.map(x => `<button class="chip ${x.id === o.id ? 'on' : ''}" data-act="escopo-obra" data-r="${esc(x.id)}">${esc(x.obra)}</button>`).join('')}</div>` : '';
+  if (E.locais.length && E.mats.length) h += `<div class="seg" role="group" aria-label="Modo de ver">${[['local', 'Por local'], ['mat', 'Materiais']].map(([k, n]) => `<button class="${modo === k ? 'on' : ''}" data-act="escopo-modo" data-m="${k}" aria-pressed="${modo === k}">${n}</button>`).join('')}</div>`;
+  if (modo === 'local') {
+    if (E.pct != null) h += `<div class="card kpi" style="margin-bottom:24px"><div class="v">${E.pct}%</div><div class="l">do escopo executado · ${E.prontos} de ${E.locais.length} locais prontos</div><div class="track" style="margin-top:10px"><div class="fill" style="width:${E.pct}%;background:var(--good)"></div></div></div>`;
+    const G = [['Em andamento', x => x.pct > 0 && x.pct < 100], ['Não começou', x => !x.pct], ['Pronto', x => x.pct === 100]];
+    for (const [n, t] of G) { const l = E.locais.filter(t); if (l.length) h += `<div class="section-title">${n} · ${l.length}</div>` + l.map(escLocal).join(''); }
+    return h + '<p class="hint" style="margin-top:14px">O percentual é uma estimativa pelas fases de cada local: concluída conta 1 e parcial conta meio. Ele é diferente do percentual de metas, que vem do cronograma.</p>';
+  }
+  const G = [['Falta', r => r.tem === 'Não'], ['Chegou em parte', r => r.tem === 'Parcial'], ['A conferir', r => !/^(Não|Parcial|Sim|Não precisa)$/.test(r.tem || '')], ['Na obra', r => r.tem === 'Sim'], ['Não precisa mais', r => r.tem === 'Não precisa']];
+  const cont = E.mats.filter(G[3][1]).length;
+  h += `<div class="card kpi" style="margin-bottom:24px"><div class="v">${cont} de ${E.mats.length}</div><div class="l">itens do contrato completos na obra</div></div>`;
+  for (const [n, t] of G) { const l = E.mats.filter(t); if (l.length) h += `<div class="section-title">${n} · ${l.length}</div><div class="card">${l.map(escMat).join('')}</div>`; }
   return h;
 }
 
@@ -2318,6 +2374,9 @@ document.addEventListener('click', e => {
     case 'back': voltar(); break;
     case 'ir': go(d.t); break;
     case 'obra-atual': S.meta.obraAtual = S.meta.estoqueObra = S.meta.metasObra = topoObraId = d.r; save(); irRaiz('obra'); break;
+    case 'escopo-ver': escObra = d.r; escModo = 'local'; go('escopo'); break;
+    case 'escopo-obra': escObra = d.r; render(); break;
+    case 'escopo-modo': escModo = d.m; render(); window.scrollTo(0, 0); break;
     case 'obra-metas': S.meta.metasObra = d.r; save(); go('metasobra'); break;
     case 'new-rec': recForm(d.c); break;
     case 'open-rec': if (d.c === 'obras' && !d.edit) go('obra', d.r); else recForm(d.c, d.r); break;
