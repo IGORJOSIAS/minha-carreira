@@ -1,5 +1,5 @@
 // Guarda o app no aparelho para abrir sem internet.
-const CACHE = 'carreira-v18';
+const CACHE = 'carreira-v19';
 const MAN = 'manuais-v1'; // PDFs e leitor: ficam entre as versões do app
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './equipe/', './equipe/manifest.webmanifest', './ver.html'];
 const LEITOR = ['./vendor/pdf.min.mjs', './vendor/pdf.worker.min.mjs'];
