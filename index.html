@@ -339,7 +339,7 @@ const COLL_ADM = {id:'administrativas', name:'Pendências administrativas', icon
   {key:'ref', label:'Referência', type:'text'},
   {key:'obra', label:'Obra', type:'link', target:'obras'}
 ]};
-const APP_VERSION = '1.40';
+const APP_VERSION = '1.41';
 const SEED_PLANO = false; // false = app vazio (seus dados entram pelo backup)
 
 /* ---------- utilidades ---------- */
@@ -696,7 +696,7 @@ function tpl(str, rec, c, extra){
     const f = fld(c, k); return f ? show(rec, f, c) : m;
   });
 }
-const isDone = v => /^(Resolvida|Concluído|Concluída|Aprovado|Cancelado|Consumido|Entregue|Não se aplica|Ajuste financeiro)/.test(String(v || ''));
+const isDone = v => /^(Resolvida|Concluído|Concluída|Aprovado|Cancelad[oa]|Consumido|Entregue|Não se aplica|Ajuste financeiro)/.test(String(v || ''));
 function recTitle(rec, c){ const f = fld(c, c.title) || c.fields[0]; return (f && show(rec, f, c)) || 'Sem título'; }
 
 /* ---------- automações ---------- */
@@ -2272,7 +2272,7 @@ function syncPkg(pkg){
       S.records[cid] = fora.concat(vem.map(r => porId.get(r.id)));
     }
     // Só tira do app o que saiu da planilha, e nunca quando a lista chega vazia.
-    if ((pkg.substitui || []).includes(cid) && (vem.length || cid === 'agenda')) {
+    if (((pkg.substitui || []).includes(cid) || cid === 'frentes') && (vem.length || cid === 'agenda')) {
       const tem = new Set(vem.map(r => r.id)), antes = recs(cid).length;
       const fica = new Map(recs(cid).filter(r => !String(r.id).startsWith(pre) || tem.has(r.id)).map(r => [r.id, r])); res.saiu += antes - fica.size;
       // Segue a ordem da planilha.
