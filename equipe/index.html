@@ -81,6 +81,9 @@ header.top.rolou{background:color-mix(in srgb,var(--bg) 92%,transparent);backdro
 .stit{display:flex;align-items:baseline;gap:8px;margin:0 4px 8px}
 .stit h2{flex:1;font-size:20px;line-height:1.2;letter-spacing:-.01em;font-weight:700;margin:0}
 .stit button{border:0;background:none;color:var(--accent);font-size:16px;padding:6px 0 6px 12px;margin:-6px 0;cursor:pointer}
+.prog .hr{flex:none;width:50px;font-size:14px;line-height:1.2;color:var(--text-2);font-variant-numeric:tabular-nums}
+.prog .what b.l2{-webkit-line-clamp:4}
+.prog.ok .what b{font-weight:400;color:var(--text-2);text-decoration:line-through}
 .rodape{font-size:13px;color:var(--text-2);margin:-16px 16px 24px}
 .card:has(>.obra-row),.card:has(>.mt),.card:has(>.fam),.card:has(>.man){padding-top:3px;padding-bottom:3px}
 .calmo{padding:26px 20px;text-align:center;color:var(--text-2);font-size:16px}
@@ -342,7 +345,17 @@ const COLL_ADM = {id:'administrativas', name:'Pendências administrativas', icon
   {key:'ref', label:'Referência', type:'text'},
   {key:'obra', label:'Obra', type:'link', target:'obras'}
 ]};
-const APP_VERSION = '1.43';
+// Tarefas por horário, vindas da planilha (linha MD do canal). Só é criada se o aparelho ainda não tiver a lista.
+const COLL_MD = {id:'metasdia', name:'Metas do dia', icon:'🕗', title:'meta', fields:[
+  {key:'meta', label:'Tarefa', type:'text'},
+  {key:'dia', label:'Dia', type:'text'},
+  {key:'hora', label:'Horário', type:'text'},
+  {key:'situacao', label:'Situação', type:'choice', options:['Pendente','Em andamento','Concluído','Cancelado']},
+  {key:'pronto', label:'Pronto quando', type:'longtext'},
+  {key:'obra', label:'Obra', type:'link', target:'obras'},
+  {key:'obs', label:'Observação', type:'longtext'}
+]};
+const APP_VERSION = '1.44';
 const SEED_PLANO = false; // false = app vazio (seus dados entram pelo backup)
 
 /* ---------- utilidades ---------- */
@@ -627,6 +640,7 @@ function migrate(){
     if (!coll('administrativas')) { S.collections.splice(S.collections.findIndex(c => c.id === 'pendencias') + 1, 0, deepClone(COLL_ADM)); recs('administrativas'); }
     S.rules.push({id:uid(), active:true, type:'data', name:'Prazo de pendência administrativa', coll:'administrativas', dateField:'prazo', days:2, cond:{field:'situacao', op:'!=', value:'Resolvida'}, msg:'{codigo} · {quem} {quando}: {pendencia}'});
   }
+  if (!coll('metasdia')) { S.collections.splice(S.collections.findIndex(c => c.id === 'cronograma') + 1, 0, deepClone(COLL_MD)); recs('metasdia'); }
   const cs = fld(coll('cronograma'), 'situacao'); if (cs && cs.options) for (const o of ['Não iniciado','Aguardando material','Bloqueado']) if (!cs.options.includes(o)) cs.options.push(o);
 }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
@@ -805,7 +819,7 @@ const ICO = {
 };
 const ico = k => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>`;
 // Ícone e cor de cada lista. Lista criada pelo usuário fica com o emoji que ele escolheu.
-const C_ICO = {obras:['obra','#0a6fe0'], diario:['lapis','#c27700'], pendencias:['pino','#d9342b'], administrativas:['carta','#5e5ce6'], cronograma:['hoje','#0a6fe0'], equipamentos:['tomada','#6c6c72'], materiais:['caixa','#9a6a3c'], movimentos:['troca','#6c6c72'], testes:['ok','#248a3d'], frentes:['barras','#0f8a8a'], fichas:['ficha','#5e5ce6'], estudos:['livro','#c27700'], metas:['alvo','#d9342b'], agenda:['hoje','#d9342b'], cursos:['capelo','#0a6fe0'], ideias:['luz','#b58900'], manuais:['livro','#c27700'], ligacoes:['rede','#248a3d']};
+const C_ICO = {obras:['obra','#0a6fe0'], diario:['lapis','#c27700'], pendencias:['pino','#d9342b'], administrativas:['carta','#5e5ce6'], cronograma:['hoje','#0a6fe0'], equipamentos:['tomada','#6c6c72'], materiais:['caixa','#9a6a3c'], movimentos:['troca','#6c6c72'], testes:['ok','#248a3d'], frentes:['barras','#0f8a8a'], metasdia:['hoje','#0f8a8a'], fichas:['ficha','#5e5ce6'], estudos:['livro','#c27700'], metas:['alvo','#d9342b'], agenda:['hoje','#d9342b'], cursos:['capelo','#0a6fe0'], ideias:['luz','#b58900'], manuais:['livro','#c27700'], ligacoes:['rede','#248a3d']};
 const linhaMenu = (i, cor, nome, det, attrs, cls) => `<button class="ln" ${attrs}><span class="qd" style="background:${cor}">${ICO[i] ? ico(i) : esc(i)}</span><span class="cx"><span class="nm">${esc(nome)}</span>${det === '' || det == null ? '' : `<span class="dt ${cls || ''}">${esc(det)}</span>`}${ico('seta')}</span></button>`;
 const linhaLista = (c, det, extra) => { const [i, cor] = C_ICO[c.id] || [c.icon || '📄', 'var(--surface-2)']; return linhaMenu(i, cor, c.name, det, `data-act="open-list" data-c="${c.id}" ${extra || ''}`); };
 const linhaTela = (i, cor, nome, t, det, cls) => linhaMenu(i, cor, nome, det, `data-act="ir" data-t="${t}"`, cls);
@@ -849,6 +863,32 @@ function linhaMeta(r){
   const f = r.fim_prev || r.ini_prev, on = isDone(r.situacao) || !!ticadas()[r.id], n = f ? dayNum(f) - dayNum(todayStr()) : null;
   return `<button class="mt ${on ? 'on' : ''}" role="checkbox" aria-checked="${on}" data-act="meta-tic" data-r="${esc(r.id)}"><span class="chk">${on ? '✓' : ''}</span><span class="t">${esc(recTitle(r, coll('cronograma')))}</span>${!on && f ? `<span class="${n < 0 ? 'badge bad' : 'muted'}">${n === 0 ? 'hoje' : esc(fmtD(f).slice(0, -3))}</span>` : ''}</button>`;
 }
+// O dia vem da planilha sem o ano ("ter 29/12"): vale o ano que deixa a data mais perto de hoje.
+function diaMD(t){
+  const m = /(\d{1,2})\/(\d{1,2})\s*$/.exec(t || ''); if (!m) return null;
+  const H = dayNum(todayStr()), a = new Date().getFullYear();
+  return [a - 1, a, a + 1].map(y => dayNum(`${y}-${pad(m[2])}-${pad(m[1])}`)).sort((x, y) => Math.abs(x - H) - Math.abs(y - H))[0];
+}
+const horaMD = t => { const m = /(\d{1,2}):(\d{2})/.exec(t || ''); return m ? m[1] * 60 + +m[2] : /cedo/i.test(t || '') ? 0 : 1440; };
+// Programação por horário: hoje e, depois das 17h ou sem nada hoje, o próximo dia com tarefa (até 3 dias).
+function programacao(){
+  const viva = new Set(recs('obras').filter(o => o.status !== 'Entregue').map(o => o.id)), H = dayNum(todayStr());
+  const l = (coll('metasdia') ? recs('metasdia') : []).filter(r => !cancelada(r) && (!r.obra || viva.has(r.obra))).map(r => ({r, d: diaMD(r.dia), h: horaMD(r.hora)})).filter(x => x.d != null).sort((a, b) => a.d - b.d || a.h - b.h);
+  const hoje = l.filter(x => x.d === H), prox = l.find(x => x.d > H && x.d <= H + 3 && !isDone(x.r.situacao));
+  return {hoje, ficou: l.filter(x => x.d < H && !isDone(x.r.situacao)), dia: prox ? prox.d : null, prox: prox && (!hoje.length || new Date().getHours() >= 17) ? l.filter(x => x.d === prox.d) : []};
+}
+function linhaProg(x, comDia){
+  const r = x.r, ok = isDone(r.situacao), h = String(r.hora || '').replace(/\s*\(.*\)/, '').split(/[–-]/)[0].trim();
+  const i = String(r.meta || '').indexOf(': '), onde = i > 0 ? r.meta.slice(0, i) : '', oque = i > 0 ? r.meta.slice(i + 2) : r.meta || '';
+  return `<div class="obra-row prog ${ok ? 'ok' : ''}" data-act="open-rec" data-c="metasdia" data-r="${esc(r.id)}"><span class="hr">${esc(comDia ? String(r.dia).slice(-5) : (/\d{1,2}:\d{2}/.exec(h) || [h])[0])}</span><div class="what"><b class="l2">${esc(oque)}</b><div class="muted">${esc(onde)}</div></div>${ok ? '<span class="badge ok">Feito</span>' : /^Em andamento/.test(r.situacao || '') ? '<span class="badge warn">Em andamento</span>' : ''}</div>`;
+}
+function blocoProg(){
+  const G = programacao(), ver = 'data-act="open-list" data-c="metasdia"', card = (l, d) => `<div class="card" style="margin-bottom:24px">${l.map(x => linhaProg(x, d)).join('')}</div>`;
+  const feitas = G.hoje.filter(x => isDone(x.r.situacao)).length, dn = G.dia == null ? '' : G.dia - dayNum(todayStr()) === 1 ? 'amanhã' : new Date(G.dia * 86400000).toLocaleDateString('pt-BR', {weekday:'long', timeZone:'UTC'});
+  return (G.hoje.length ? stit(`Programação · ${feitas} de ${G.hoje.length}`, ver) + card(G.hoje) : '')
+    + (G.prox.length ? stit(`Programação de ${dn}`, ver) + card(G.prox) : '')
+    + (G.ficou.length ? stit(`Ficou para trás · ${G.ficou.length}`, ver) + card(G.ficou.slice(-4), true) : '');
+}
 function renderHoje(){
   header('Hoje', new Date().toLocaleDateString('pt-BR', {weekday:'long', day:'numeric', month:'long'}), '');
   let h = `<input class="search" type="search" placeholder="Buscar" aria-label="Buscar equipamento, IP, material ou manual" value="${esc(filter.q)}" data-in="search">`;
@@ -859,6 +899,7 @@ function renderHoje(){
   const caixa = l => EQUIPE ? `<div class="card" style="margin-bottom:24px">${l.map(linha).join('')}</div>` : grupo(l.map(linha).join(''));
   // O que foi ticado hoje continua à vista, riscado, até o fim do dia.
   const hoje = crono(P.hoje), feitas = EQUIPE ? [] : recs('cronograma').filter(r => ticadas()[r.id] === H), atr = crono(P.atrasado);
+  h += blocoProg();
   h += stit('Metas de hoje', EQUIPE ? 'data-act="open-prio"' : 'data-act="ir" data-t="metasobra"');
   const mostra = hoje.slice(0, 6).concat(feitas);
   h += mostra.length ? caixa(mostra) : `<div class="grupo"><div class="calmo">${ico('ok')}Nada marcado para hoje.</div></div>`;
