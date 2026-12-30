@@ -35,10 +35,13 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
-body{background:none;padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+/* A página em si não rola: só o #rola rola. No iPhone, com a página rolando, a barra de baixo e o topo se soltavam e subiam junto com a lista. */
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:none;position:relative}
+#rola{height:100%;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-top:calc(53px + env(safe-area-inset-top));padding-bottom:calc(92px + env(safe-area-inset-bottom))}
 button,input,select,textarea{font:inherit;color:inherit}
 /* fundo: três logos da GPA quase transparentes, cruzando a tela devagar, atrás de tudo */
-#fundo{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;color:#e0b400;opacity:.1}
+#fundo{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;color:#e0b400;opacity:.1}
 #fundo svg{position:absolute;left:0;width:var(--w);fill:currentColor;animation:gpa-passa var(--t) linear var(--d) infinite;will-change:transform}
 #fundo svg:nth-child(1){--w:250px;--t:44s;--d:-19s;top:5%}
 #fundo svg:nth-child(2){--w:330px;--t:58s;--d:-14s;top:41%;animation-direction:reverse}
@@ -46,7 +49,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 @keyframes gpa-passa{from{transform:translate3d(calc(-1*var(--w)),0,0)}to{transform:translate3d(100vw,0,0)}}
 @media (prefers-color-scheme:dark){#fundo{color:#ffd60a;opacity:.085}}
 @media (prefers-reduced-motion:reduce){#fundo svg{animation-play-state:paused}}
-header.top{position:sticky;top:0;z-index:5;padding:calc(env(safe-area-inset-top) + 4px) 8px 4px;display:flex;align-items:center;min-height:calc(53px + env(safe-area-inset-top));border-bottom:.5px solid transparent}
+header.top{position:absolute;top:0;left:0;right:0;z-index:5;padding:calc(env(safe-area-inset-top) + 4px) 8px 4px;display:flex;align-items:center;min-height:calc(53px + env(safe-area-inset-top));border-bottom:.5px solid transparent}
 header.top.rolou{background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:saturate(1.6) blur(20px);-webkit-backdrop-filter:saturate(1.6) blur(20px);border-bottom-color:var(--line)}
 #nav-back{max-width:46%;border:0;background:none;color:var(--accent);font-size:17px;min-height:44px;padding:0 8px 0 0;display:flex;align-items:center;cursor:pointer}
 #nav-back span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -85,7 +88,7 @@ header.top.rolou{background:color-mix(in srgb,var(--bg) 92%,transparent);backdro
 .iconbtn{border:0;background:var(--surface);box-shadow:var(--shadow);border-radius:999px;min-width:40px;height:40px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:15px;cursor:pointer}
 .iconbtn.primary{background:var(--accent);color:var(--accent-ink)}
 main{padding:4px 16px 24px;max-width:720px;margin:0 auto}
-nav.tabs{position:fixed;left:0;right:0;bottom:calc(max(env(safe-area-inset-bottom) - 8px,10px));z-index:6;display:flex;justify-content:center;gap:10px;padding:0 16px;pointer-events:none}
+nav.tabs{position:absolute;left:0;right:0;bottom:calc(max(env(safe-area-inset-bottom) - 8px,10px));z-index:6;display:flex;justify-content:center;gap:10px;padding:0 16px;pointer-events:none}
 nav.tabs .barra{pointer-events:auto;flex:1;max-width:420px;display:flex;padding:4px;border-radius:999px;background:color-mix(in srgb,var(--surface) 84%,transparent);backdrop-filter:saturate(1.8) blur(24px);-webkit-backdrop-filter:saturate(1.8) blur(24px);box-shadow:0 0 0 .5px var(--line),0 8px 28px rgba(0,0,0,.14)}
 nav.tabs .barra button{flex:1;min-width:0;border:0;background:none;border-radius:999px;height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:500;color:var(--text);cursor:pointer}
 nav.tabs .barra svg{width:25px;height:25px}
@@ -237,9 +240,9 @@ svg.chart text.vlabel{fill:var(--text);font-size:11px;font-weight:600}
 .list-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 0;border-top:1px solid var(--line);font-size:15px}
 .list-item:first-child{border-top:0}
 /* sheet */
-.scrim{display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:20;opacity:0;transition:opacity .2s}
+.scrim{display:none;position:absolute;inset:0;background:rgba(0,0,0,.35);z-index:20;opacity:0;transition:opacity .2s}
 .scrim.on{opacity:1}
-.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--bg);border-radius:20px 20px 0 0;max-height:92vh;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .25s ease,visibility 0s linear .25s;visibility:hidden;max-width:720px;margin:0 auto}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:21;background:var(--bg);border-radius:20px 20px 0 0;max-height:92vh;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .25s ease,visibility 0s linear .25s;visibility:hidden;max-width:720px;margin:0 auto}
 .sheet.on{transform:none;visibility:visible;transition:transform .25s ease}
 .sheet .sh{display:flex;align-items:center;gap:8px;padding:14px 16px 10px;border-bottom:1px solid var(--line)}
 .sheet .sh h2{flex:1;font-size:17px;margin:0;text-align:center}
@@ -264,7 +267,7 @@ svg.chart text.vlabel{fill:var(--text);font-size:11px;font-weight:600}
 .fieldrow .x{border:0;background:none;color:var(--bad);font-size:20px;cursor:pointer;padding:0 4px}
 .fieldrow .extra{margin-top:8px}
 .fieldrow .extra input{width:100%}
-.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;transition:.25s;z-index:40;pointer-events:none;max-width:90vw;text-align:center}
+.toast{position:absolute;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;transition:.25s;z-index:40;pointer-events:none;max-width:90vw;text-align:center}
 .toast.on{opacity:1;transform:translateX(-50%)}
 .editbar{display:flex;gap:6px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
 .editbar button{flex:1;border:0;background:var(--surface-2);border-radius:8px;padding:7px;font-size:13px;cursor:pointer}
@@ -304,8 +307,8 @@ details.tvw summary{font-size:12px;color:var(--text-2);cursor:pointer;margin-top
 <body>
 <div id="fundo" aria-hidden="true"></div>
 <header class="top" id="topo-app"><button id="nav-back" data-act="back" hidden></button><span id="mini" aria-hidden="true"></span><span id="hdr-actions"></span></header>
-<div class="titulo"><h1 id="title">Hoje</h1></div>
-<main id="main"></main>
+<div id="rola"><div class="titulo"><h1 id="title">Hoje</h1></div>
+<main id="main"></main></div>
 <nav class="tabs" id="tabs" aria-label="Menu"><div class="barra">
   <button data-tab="painel">Hoje</button>
   <button data-tab="obra">Obra</button>
@@ -339,7 +342,7 @@ const COLL_ADM = {id:'administrativas', name:'Pendências administrativas', icon
   {key:'ref', label:'Referência', type:'text'},
   {key:'obra', label:'Obra', type:'link', target:'obras'}
 ]};
-const APP_VERSION = '1.42';
+const APP_VERSION = '1.43';
 const SEED_PLANO = false; // false = app vazio (seus dados entram pelo backup)
 
 /* ---------- utilidades ---------- */
@@ -814,14 +817,17 @@ let tab = 'painel', view = null, editPainel = false, filter = {q:'', chip:null, 
 let raiz = 'painel', pilha = []; // aba acesa e telas por baixo da atual
 const RAIZES = ['painel', 'obra', 'estoque', 'mais'];
 function trocaTela(t, v, f){ tab = t; view = v || null; filter = f || {q:'', chip:null, link:null}; editPainel = false; }
-function go(t, v){ pilha.push({t: tab, v: view, f: filter, y: window.scrollY, n: $('#title').dataset.n || ''}); trocaTela(t, v); render(); window.scrollTo(0, 0); }
-function irRaiz(t){ raiz = t; pilha = []; trocaTela(t); render(); window.scrollTo(0, 0); }
-function voltar(){ const p = pilha.pop(); if (!p) return irRaiz(raiz); trocaTela(p.t, p.v, p.f); render(); window.scrollTo(0, p.y); }
+const rolaPara = y => { $('#rola').scrollTop = y; };
+function go(t, v){ pilha.push({t: tab, v: view, f: filter, y: $('#rola').scrollTop, n: $('#title').dataset.n || ''}); trocaTela(t, v); render(); rolaPara(0); }
+function irRaiz(t){ raiz = t; pilha = []; trocaTela(t); render(); rolaPara(0); }
+function voltar(){ const p = pilha.pop(); if (!p) return irRaiz(raiz); trocaTela(p.t, p.v, p.f); render(); rolaPara(p.y); }
 $('#tabs').querySelectorAll('[data-tab]').forEach(b => b.insertAdjacentHTML('afterbegin', ico({painel:'hoje', obra:'obra', estoque:'caixa', mais:'mais'}[b.dataset.tab])));
 $('#tabs .falar').innerHTML = ico('mic');
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (b) irRaiz(b.dataset.tab); });
-const rolagem = () => $('#topo-app').classList.toggle('rolou', window.scrollY > 34);
-window.addEventListener('scroll', rolagem, {passive: true});
+const rolagem = () => $('#topo-app').classList.toggle('rolou', $('#rola').scrollTop > 34);
+$('#rola').addEventListener('scroll', rolagem, {passive: true});
+// O teclado do iPhone empurra a página para cima; ao fechar, volta tudo ao lugar.
+document.addEventListener('focusout', () => setTimeout(() => { if (!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName)) window.scrollTo(0, 0); }, 100));
 
 function header(title, sub, actions){
   $('#title').innerHTML = esc(title) + (sub ? `<span class="sub">${esc(sub)}</span>` : ''); $('#title').dataset.n = title;
@@ -2388,7 +2394,7 @@ document.addEventListener('click', e => {
     case 'obra-atual': S.meta.obraAtual = S.meta.estoqueObra = S.meta.metasObra = topoObraId = d.r; save(); irRaiz('obra'); break;
     case 'escopo-ver': escObra = d.r; escModo = 'local'; go('escopo'); break;
     case 'escopo-obra': escObra = d.r; render(); break;
-    case 'escopo-modo': escModo = d.m; render(); window.scrollTo(0, 0); break;
+    case 'escopo-modo': escModo = d.m; render(); rolaPara(0); break;
     case 'obra-metas': S.meta.metasObra = d.r; save(); go('metasobra'); break;
     case 'new-rec': recForm(d.c); break;
     case 'open-rec': if (d.c === 'obras' && !d.edit) go('obra', d.r); else recForm(d.c, d.r); break;
@@ -2419,7 +2425,7 @@ document.addEventListener('click', e => {
     case 'q-undo': quickCapture.undo(); break;
     case 'q-teach': quickCapture.teach(); break;
     case 'q-forget': quickCapture.forget(Number(d.i)); break;
-    case 'topo-obra': topoObraId = d.r; render(); window.scrollTo(0, 0); break;
+    case 'topo-obra': topoObraId = d.r; render(); rolaPara(0); break;
     case 'topo-add': topoNova(); break;
     case 'topo-modo': topoModo = d.m; render(); break;
     case 'topo-setor': topoSetor(d.s); break;
