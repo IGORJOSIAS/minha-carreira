@@ -355,7 +355,7 @@ const COLL_MD = {id:'metasdia', name:'Metas do dia', icon:'🕗', title:'meta', 
   {key:'obra', label:'Obra', type:'link', target:'obras'},
   {key:'obs', label:'Observação', type:'longtext'}
 ]};
-const APP_VERSION = '1.44';
+const APP_VERSION = '1.45';
 const SEED_PLANO = false; // false = app vazio (seus dados entram pelo backup)
 
 /* ---------- utilidades ---------- */
@@ -1472,9 +1472,12 @@ function topoDesenho(T){
     out += `<div class="tdes"><svg viewBox="0 0 ${W} ${H + 12}" style="${W > W0 ? `width:${W}px` : 'width:100%;max-width:560px'}" aria-label="Desenho da rede">${linhas}${topo}${nos}${rot}</svg></div>${W > W0 ? '<p class="hint" style="margin:6px 2px 0">Arraste para o lado para ver tudo.</p>' : ''}`;
   }
   const soltos = [...T.setores.keys()].filter(s => !feitos.has(s));
-  if (soltos.length) {
+  // todo painel aparece aqui, mesmo o que já está no desenho da rede; depois, o resto que não tem rede
+  const ehPainel = e => /^painel/i.test(e.tipo || ''), comPainel = [...T.setores.keys()].filter(s => T.setores.get(s).some(ehPainel)), quadros = [...comPainel, ...soltos.filter(s => !comPainel.includes(s))];
+  if (quadros.length) {
     out += '<div class="section-title">Painéis e comandos</div>';
-    soltos.forEach(s => {
+    quadros.forEach(s => {
+      const pn = T.setores.get(s).filter(ehPainel); if (pn.length) out += `<div class="muted" style="margin:10px 2px 4px">${pn.map(e => esc([e.nome, e.modelo].filter(Boolean).join(' · '))).join('<br>')}</div>`;
       const viz = [...new Set(Object.keys(T.comando).map(k => k.split('|')).filter(p => p.includes(s)).map(p => p[0] === s ? p[1] : p[0]))];
       const b = topoNo(T, s, cor[s], viz.length ? 172 : 200), alt = viz.length * 42, H = Math.max(b.h, alt) + 14, x = viz.length ? 2 : (W0 - 200) / 2; let g = '';
       viz.forEach((v, i) => { const y = (H - alt) / 2 + i * 42 + 21, yc = 2 + b.h / 2; g += `<path class="tl com" d="M${x + 172} ${yc}C${x + 200} ${yc} ${x + 188} ${y} ${x + 218} ${y}"/><g class="tnode" data-act="topo-setor" data-s="${esc(v)}" role="button" tabindex="0"><rect x="${x + 218}" y="${y - 17}" width="136" height="34" rx="9" class="tbox" style="stroke:${cor[v]}"/>`; const q = quebra(v, 20); q.forEach((z, k) => g += `<text x="${x + 286}" y="${y + 4 + (k - (q.length - 1) / 2) * 13}" class="tviz">${esc(z)}</text>`); g += '</g>'; });
@@ -1482,7 +1485,7 @@ function topoDesenho(T){
     });
   }
   const amo = (c, n) => `<span><svg width="30" height="10" aria-hidden="true"><path class="tl ${c}" d="M2 5H28"/></svg>${n}</span>`;
-  return out + `<div class="tleg">${amo('cab', 'Cabo')}${T.lig.some(l => l.meio === 'Fibra') ? amo('fib', 'Fibra') : ''}${T.lig.some(l => l.reserva && !l.guardada) ? amo('res', 'Reserva, ligar só se a fibra cair') : ''}${T.lig.some(l => l.guardada) ? amo('gua', 'Fibra guardada, uso futuro') : ''}${(soltos.length && Object.keys(T.comando).length) || T.lig.some(l => l.meio === 'Comando') ? amo('com', 'Comando') : ''}${(T.rot && rotSt(T.rot)) || T.lig.some(l => l.pend) ? amo('pen', T.lig.some(l => l.pend) || noAr(T.rot) ? 'Falta ligar ou instalar' : 'A instalar') : ''}</div><p class="hint" style="margin:8px 2px 0">Em laranja, “a confirmar”: falta saber o modelo do aparelho. Toque em qualquer quadro para ver os equipamentos e IPs. Para registrar outra ligação, toque em ＋.</p>`;
+  return out + `<div class="tleg">${amo('cab', 'Cabo')}${T.lig.some(l => l.meio === 'Fibra') ? amo('fib', 'Fibra') : ''}${T.lig.some(l => l.reserva && !l.guardada) ? amo('res', 'Reserva, ligar só se a fibra cair') : ''}${T.lig.some(l => l.guardada) ? amo('gua', 'Fibra guardada, uso futuro') : ''}${(quadros.length && Object.keys(T.comando).length) || T.lig.some(l => l.meio === 'Comando') ? amo('com', 'Comando') : ''}${(T.rot && rotSt(T.rot)) || T.lig.some(l => l.pend) ? amo('pen', T.lig.some(l => l.pend) || noAr(T.rot) ? 'Falta ligar ou instalar' : 'A instalar') : ''}</div><p class="hint" style="margin:8px 2px 0">Em laranja, “a confirmar”: falta saber o modelo do aparelho. Toque em qualquer quadro para ver os equipamentos e IPs. Para registrar outra ligação, toque em ＋.</p>`;
 }
 function topoSetor(s){
   const T = topoDados(topoObraId), l = T.setores.get(s); if (!l) return;
